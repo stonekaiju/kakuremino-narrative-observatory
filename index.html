@@ -52,6 +52,11 @@
   <input id="beat" type="range" min="0" max="8" value="0" step="1">
   <button id="next">▶</button>
   <strong id="beatlabel"></strong>
+  <span class="muted">Mode:</span>
+  <select id="mode">
+    <option value="threshold">Threshold detail (T0–T8)</option>
+    <option value="route">Whole-film route (trails)</option>
+  </select>
   <span class="muted">Layers:</span>
   <button data-layer="sound" class="on">Sound</button>
   <button data-layer="light" class="on">Light & shadow</button>
@@ -82,7 +87,10 @@
   const NS = 'http://www.w3.org/2000/svg';
   const layers = { sound: true, light: true, 'belief-deserter': false, 'belief-tengu': false, 'belief-audience': false };
   let beat = 0;
+  let mode = 'threshold';
   const flashToggle = document.getElementById('flashToggle');
+  const modeSelect = document.getElementById('mode');
+  const beatSlider = document.getElementById('beat');
 
   function el(tag, attrs, parent) {
     const e = document.createElementNS(NS, tag);
@@ -137,7 +145,33 @@
 
   const dyn = el('g', {});
 
-  function currentBeat() { return L.beats[beat] || L.beats[0]; }
+  function currentBeat() {
+    if (mode === 'route' && L.wholeFilmRoute?.beats) {
+      return L.wholeFilmRoute.beats[beat] || L.wholeFilmRoute.beats[0];
+    }
+    return L.beats[beat] || L.beats[0];
+  }
+
+  function getActorPos(actorKey) {
+    const b = currentBeat();
+    if (mode === 'route' && b[actorKey]) return b[actorKey];
+    return L.actors?.[actorKey] || { x: 0, y: 0 };
+  }
+
+  function drawTrail(actorKey, color, parent) {
+    if (mode !== 'route' || !L.wholeFilmRoute?.beats) return;
+    const points = [];
+    for (let i = 0; i <= beat && i < L.wholeFilmRoute.beats.length; i++) {
+      const p = L.wholeFilmRoute.beats[i][actorKey];
+      if (p && typeof p.x === 'number') points.push(p);
+    }
+    if (points.length < 2) return;
+    const pts = points.map(p => `${p.x},${p.y}`).join(' ');
+    el('polyline', { points: pts, fill: 'none', stroke: color, 'stroke-width': 0.08, opacity: 0.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, parent);
+    points.forEach((p, i) => {
+      if (i < points.length - 1) el('circle', { cx: p.x, cy: p.y, r: 0.08, fill: color, opacity: 0.5 }, parent);
+    });
+  }
 
   function updateCountdown() {
     const b = currentBeat();
@@ -155,13 +189,18 @@
   function render() {
     while (dyn.firstChild) dyn.removeChild(dyn.firstChild);
     const b = currentBeat();
-    const D = L.actors?.deserter || { x: 0, y: 0 };
-    const T = L.actors?.tengu || { x: 10, y: 0 };
+    const D = getActorPos('deserter');
+    const T = getActorPos('tengu');
     const notes = [];
-    const showFlash = flashToggle.checked && b.flash;
+    const showFlash = mode === 'threshold' && flashToggle.checked && b.flash;
+
+    if (mode === 'route') {
+      drawTrail('deserter', '#7fbf7f', dyn);
+      drawTrail('tengu', '#d07070', dyn);
+    }
 
     // Light zones as tinted bands
-    if (layers.light && L.lightZones) {
+    if (layers.light && L.lightZones && mode === 'threshold') {
       L.lightZones.forEach(z => {
         const color = z.sources.includes('lightning') ? (z.sources.includes('hearth') ? '#3a2a1a' : '#1a2535') : '#2a2218';
         el('rect', { x: z.xMin, y: -5, width: z.xMax - z.xMin, height: 10, fill: color, opacity: 0.35 }, dyn);
@@ -169,7 +208,7 @@
       });
     }
 
-    // Shadow — only during flash, clipped conceptually to openings
+    // Shadow — only during flash in threshold mode
     if (layers.light && showFlash && L.lights?.lightning && L.shadow) {
       const src = L.lights.lightning;
       const dx = D.x - src.x, dy = D.y - src.y, n = Math.hypot(dx, dy) || 1;
@@ -181,33 +220,35 @@
       el('polygon', { points: pts.map(p => p.join(',')).join(' '), fill: '#000', opacity: 0.55 }, dyn);
       el('line', { x1: src.x, y1: src.y, x2: D.x, y2: D.y, stroke: '#e8d080', 'stroke-width': 0.04, opacity: 0.5 }, dyn);
       label(D.x + ux * len * 0.55, D.y + uy * len * 0.55 + 0.8, 'shadow (flash only)', 0.28, '#e8d080', dyn);
-    } else if (layers.light && b.flash && !flashToggle.checked) {
+    } else if (layers.light && mode === 'threshold' && b.flash && !flashToggle.checked) {
       notes.push('<span class="warn">Flash available</span> — toggle on to see shadow cast through the gate.');
     }
 
-    if (b.flameLean && L.lights?.hearth) {
+    if (mode === 'threshold' && b.flameLean && L.lights?.hearth) {
       label(L.lights.hearth.x, L.lights.hearth.y - 1.2, 'flame leans', 0.26, '#c08030', dyn);
     }
-    if (b.thunderMask) {
+    if (mode === 'threshold' && b.thunderMask) {
       label(T.x, T.y - 1.4, 'thunder mask', 0.26, '#6fa8dc', dyn);
     }
 
-    // Armour
-    (L.armour || []).forEach(a => {
-      const rock = a.decoy && b.flameLean;
-      el('rect', { x: a.x - 0.22, y: a.y - 0.22, width: 0.44, height: 0.44,
-        fill: rock ? '#f0b040' : '#8a8a8a', transform: rock ? `rotate(18 ${a.x} ${a.y})` : '' }, dyn);
-      label(a.x, a.y - 0.35, a.name + (rock ? ' — CLANK' : ''), 0.24, rock ? '#f0b040' : '#aaa', dyn);
-    });
+    // Armour (threshold only for now)
+    if (mode === 'threshold') {
+      (L.armour || []).forEach(a => {
+        const rock = a.decoy && b.flameLean;
+        el('rect', { x: a.x - 0.22, y: a.y - 0.22, width: 0.44, height: 0.44,
+          fill: rock ? '#f0b040' : '#8a8a8a', transform: rock ? `rotate(18 ${a.x} ${a.y})` : '' }, dyn);
+        label(a.x, a.y - 0.35, a.name + (rock ? ' — CLANK' : ''), 0.24, rock ? '#f0b040' : '#aaa', dyn);
+      });
+    }
 
     // Deserter
     const S = { x: D.x + (D.shoulder?.dx || -0.45), y: D.y + (D.shoulder?.dy || -0.05) };
     el('circle', { cx: D.x, cy: D.y, r: 0.35, fill: '#bbbbbb', opacity: 0.35, stroke: '#ddd', 'stroke-width': 0.03, 'stroke-dasharray': '0.08 0.06' }, dyn);
     el('line', { x1: D.x, y1: D.y, x2: S.x, y2: S.y, stroke: '#bbb', 'stroke-width': 0.12, opacity: 0.5 }, dyn);
-    if (b.drips) {
+    if (mode === 'threshold' && b.drips) {
       for (let i = 0; i < 3; i++) el('circle', { cx: S.x + (i - 1) * 0.07, cy: S.y - 0.35 - i * 0.18, r: 0.04, fill: '#6fa8dc' }, dyn);
     }
-    if (b.ash > 0) el('circle', { cx: S.x, cy: S.y, r: b.ash, fill: '#e8c8a8' }, dyn);
+    if (mode === 'threshold' && b.ash > 0) el('circle', { cx: S.x, cy: S.y, r: b.ash, fill: '#e8c8a8' }, dyn);
     label(D.x + 0.1, D.y + 0.85, 'deserter', 0.26, '#ccc', dyn);
 
     // Tengu
@@ -217,10 +258,10 @@
     const l = { x: T.x + Math.cos(ang + 2.5) * 0.45, y: T.y + Math.sin(ang + 2.5) * 0.45 };
     const r = { x: T.x + Math.cos(ang - 2.5) * 0.45, y: T.y + Math.sin(ang - 2.5) * 0.45 };
     el('polygon', { points: [tip, l, r].map(p => p.x + ',' + p.y).join(' '), fill: '#222', stroke: '#ddd', 'stroke-width': 0.05 }, dyn);
-    label(T.x, T.y + 0.95, 'TENGU faces ' + b.faces, 0.26, '#ddd', dyn);
+    label(T.x, T.y + 0.95, mode === 'route' ? 'TENGU' : 'TENGU faces ' + (b.faces || 'gate'), 0.26, '#ddd', dyn);
 
-    // Sound paths from ledger
-    if (layers.sound && L.sound?.paths) {
+    // Sound paths (threshold only)
+    if (mode === 'threshold' && layers.sound && L.sound?.paths) {
       L.sound.paths.forEach(p => {
         const fromBeatIdx = L.beats.findIndex(bb => bb.id === p.fromBeat);
         if (beat < fromBeatIdx) return;
@@ -233,45 +274,68 @@
       });
     }
 
-    // Beliefs from ledger
-    (L.beliefs || []).forEach(bel => {
-      const layerKey = 'belief-' + bel.observer;
-      if (!layers[layerKey] && !(bel.observer === 'audience' && b.audience)) return;
-      const fromIdx = L.beats.findIndex(bb => bb.id === bel.fromBeat);
-      const toIdx = bel.toBeat ? L.beats.findIndex(bb => bb.id === bel.toBeat) : Infinity;
-      if (beat < fromIdx || beat > toIdx) return;
-      const color = (L.observerColors || {})[bel.observer] || '#aaa';
-      if (bel.type === 'marker') {
-        const at = (L.targets || {})[bel.at] || { x: bel.x || 0, y: bel.y || 0 };
-        el('circle', { cx: at.x, cy: at.y, r: bel.r || 0.5, fill: 'none', stroke: color, 'stroke-width': 0.06, 'stroke-dasharray': '0.15 0.1' }, dyn);
-        label(at.x, at.y + (bel.r || 0.5) + 0.4, bel.text, 0.24, color, dyn);
-      } else if (bel.type === 'note') {
-        label(bel.x, bel.y, bel.text, 0.26, color, dyn);
-      }
-    });
+    // Beliefs (threshold only)
+    if (mode === 'threshold') {
+      (L.beliefs || []).forEach(bel => {
+        const layerKey = 'belief-' + bel.observer;
+        if (!layers[layerKey] && !(bel.observer === 'audience' && b.audience)) return;
+        const fromIdx = L.beats.findIndex(bb => bb.id === bel.fromBeat);
+        const toIdx = bel.toBeat ? L.beats.findIndex(bb => bb.id === bel.toBeat) : Infinity;
+        if (beat < fromIdx || beat > toIdx) return;
+        const color = (L.observerColors || {})[bel.observer] || '#aaa';
+        if (bel.type === 'marker') {
+          const at = (L.targets || {})[bel.at] || { x: bel.x || 0, y: bel.y || 0 };
+          el('circle', { cx: at.x, cy: at.y, r: bel.r || 0.5, fill: 'none', stroke: color, 'stroke-width': 0.06, 'stroke-dasharray': '0.15 0.1' }, dyn);
+          label(at.x, at.y + (bel.r || 0.5) + 0.4, bel.text, 0.24, color, dyn);
+        } else if (bel.type === 'note') {
+          label(bel.x, bel.y, bel.text, 0.26, color, dyn);
+        }
+      });
+    }
 
     // Panel
-    const rows = (L.claims || []).map(c => {
-      const hot = (b.touch || []).indexOf(c.id) >= 0;
-      return `<tr class="${hot ? 'hot' : ''}"><td><b>${c.id}</b></td><td><span class="tag">${c.cls}</span></td><td><span class="tag">${c.status}</span></td><td>${c.text}</td></tr>`;
-    }).join('');
-    document.getElementById('panel').innerHTML =
-      `<h3>${b.id} · ${b.title}</h3>` +
-      `<p><b>Model must render:</b> ${b.render}</p>` +
-      `<p><b>Audience must understand:</b> ${b.understand}</p>` +
-      (notes.length ? `<p>${notes.join('<br>')}</p>` : '') +
-      `<h3>State claims (highlighted = changing)</h3>` +
-      `<table><tr><th>ID</th><th>Class</th><th>Status</th><th>Claim</th></tr>${rows}</table>` +
-      `<p class="muted">Classes: C computed · K constrained · I interpreted. This page is a view; master ledger in Drive.</p>`;
-    document.getElementById('beatlabel').textContent = b.id + ' — ' + b.title;
+    let panelHtml = `<h3>${b.id} · ${b.title || ''}</h3>`;
+    if (mode === 'route') {
+      panelHtml += `<p><b>Act:</b> ${b.act || '—'} ${b.open ? '<span class="warn">(open)</span>' : ''}</p>`;
+      panelHtml += `<p class="muted">Provisional whole-film positions. Trails show path so far. Nothing is canon until Wen approves.</p>`;
+      panelHtml += `<p>Deserter: (${(b.deserter?.x ?? 0).toFixed(1)}, ${(b.deserter?.y ?? 0).toFixed(1)})<br>Tengu: (${(b.tengu?.x ?? 0).toFixed(1)}, ${(b.tengu?.y ?? 0).toFixed(1)})</p>`;
+    } else {
+      panelHtml += `<p><b>Model must render:</b> ${b.render}</p>`;
+      panelHtml += `<p><b>Audience must understand:</b> ${b.understand}</p>`;
+      if (notes.length) panelHtml += `<p>${notes.join('<br>')}</p>`;
+      const rows = (L.claims || []).map(c => {
+        const hot = (b.touch || []).indexOf(c.id) >= 0;
+        return `<tr class="${hot ? 'hot' : ''}"><td><b>${c.id}</b></td><td><span class="tag">${c.cls}</span></td><td><span class="tag">${c.status}</span></td><td>${c.text}</td></tr>`;
+      }).join('');
+      panelHtml += `<h3>State claims (highlighted = changing)</h3><table><tr><th>ID</th><th>Class</th><th>Status</th><th>Claim</th></tr>${rows}</table>`;
+    }
+    panelHtml += `<p class="muted">This page is a view; master ledger in Drive.</p>`;
+    document.getElementById('panel').innerHTML = panelHtml;
+    document.getElementById('beatlabel').textContent = (mode === 'route' ? b.id + ' — ' + (b.title || '') : b.id + ' — ' + b.title);
     document.getElementById('beat').value = beat;
     updateCountdown();
   }
 
   // Controls
-  document.getElementById('beat').addEventListener('input', e => { beat = parseInt(e.target.value, 10); render(); });
+  function updateSlider() {
+    const max = mode === 'route' ? (L.wholeFilmRoute?.beats?.length - 1 || 0) : (L.beats.length - 1);
+    beatSlider.max = max;
+    if (beat > max) beat = max;
+    beatSlider.value = beat;
+  }
+  modeSelect.addEventListener('change', () => {
+    mode = modeSelect.value;
+    beat = 0;
+    updateSlider();
+    render();
+  });
+  beatSlider.addEventListener('input', e => { beat = parseInt(e.target.value, 10); render(); });
   document.getElementById('prev').addEventListener('click', () => { beat = Math.max(0, beat - 1); render(); });
-  document.getElementById('next').addEventListener('click', () => { beat = Math.min(L.beats.length - 1, beat + 1); render(); });
+  document.getElementById('next').addEventListener('click', () => {
+    const max = mode === 'route' ? (L.wholeFilmRoute?.beats?.length - 1 || 0) : (L.beats.length - 1);
+    beat = Math.min(max, beat + 1);
+    render();
+  });
   flashToggle.addEventListener('change', render);
   document.querySelectorAll('button[data-layer]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -282,7 +346,8 @@
     });
   });
   document.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight') { beat = Math.min(L.beats.length - 1, beat + 1); render(); }
+    const max = mode === 'route' ? (L.wholeFilmRoute?.beats?.length - 1 || 0) : (L.beats.length - 1);
+    if (e.key === 'ArrowRight') { beat = Math.min(max, beat + 1); render(); }
     if (e.key === 'ArrowLeft') { beat = Math.max(0, beat - 1); render(); }
   });
 
@@ -291,6 +356,7 @@
   document.getElementById('version').textContent = `ledger ${ver}`;
   if (L.meta?.beatSet) document.getElementById('subtitle').textContent = L.meta.beatSet + ' · view of the state ledger';
 
+  updateSlider();
   render();
 })();
 </script>
