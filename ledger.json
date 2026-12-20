@@ -2,30 +2,12 @@
   "meta": {
     "project": "Kakuremino",
     "view": "Narrative Observatory",
-    "ledgerVersion": "0.6",
+    "ledgerVersion": "0.7",
     "basedOn": "01 — State Ledger v1 + 02 — The Threshold + Wen's light/storm decisions (2026-12-19)",
     "beatSet": "Test Beat 1 — The Threshold",
     "units": "metres, top-down; x runs from the storm path (negative) to the back stair (positive); time in seconds",
     "rule": "This file holds all story state. The page only renders what is here.",
-    "changesFrom0.2": [
-      "lights: hearth + lightning replaced by lightZones (gate, boundary, deep) with Wen's decisions",
-      "storm: approach schedule per beat; flash-to-thunder delay computed from distance",
-      "thunder: acoustic masking events on the tengu's hearing",
-      "shadow: at the threshold the shadow is cast by lightning flashes only (intermittent)",
-      "openIssues: the shadow-direction question resolved"
-    ],
-    "changesFrom0.3": [
-      "Added wholeFilmRoute with provisional positions B1–B15 from Luma's route document",
-      "Supports trails and movement visualization"
-    ],
-    "changesFrom0.4": [
-      "Added per-beat positions to Threshold T0–T8 so characters move during the detailed sequence",
-      "Deserter settles at the sill; tengu turns toward the pillar from T6 onward"
-    ],
-    "changesFrom0.5": [
-      "Expanded Threshold T0–T8 positions so the deserter moves through the temple (storm → gate → hall → sanctum)",
-      "Tengu also moves more substantially on the beams"
-    ]
+    "notes": " Merged Luma wholeFilmRoute v0.4 block (detailed tags, paths, open beats as null)."
   },
   "legend": {
     "classes": {"C": "computed", "K": "constrained", "I": "interpreted", "K→I": "constrained → interpreted"},
@@ -186,23 +168,43 @@
      "deserter": {"x": 15.5, "y": 0.3}, "tengu": {"x": 5.5, "y": 1.2}}
   ],
   "wholeFilmRoute": {
-    "note": "Provisional positions from KAKUREMINO Whole-Film Route v0. Nothing is canon until Wen approves.",
+    "status": "PROVISIONAL: from 04 — Whole-Film Route v0 (Kakuremino Drive). Tags: A agreed · W Wen's leaning · P proposed · O open · D deferred.",
+    "testBeatLink": {"routeBeat": "B11", "testBeats": "T0–T8 (the 'beats' array)"},
     "beats": [
-      {"id": "B1", "title": "Flees battle, counts flash-to-thunder", "deserter": {"x": -8, "y": 0}, "tengu": {"x": 10, "y": 0}, "act": "I"},
-      {"id": "B2", "title": "Steps in; flash shows empty hall; clanks", "deserter": {"x": -0.2, "y": 0}, "tengu": {"x": 10, "y": 0}, "act": "I"},
-      {"id": "B3", "title": "Sets shoulder guards by hearth", "deserter": {"x": 3.6, "y": -1.0}, "tengu": {"x": 8, "y": 0}, "act": "I"},
-      {"id": "B4", "title": "Helmet/mask off, straw cloak on; shadow remains", "deserter": {"x": 15.5, "y": 0.3}, "tengu": {"x": 13, "y": 0}, "act": "I"},
-      {"id": "B5", "title": "Riddles begin from the dark", "deserter": {"x": 15, "y": 1}, "tengu": {"x": 14, "y": 0}, "act": "I"},
-      {"id": "B6", "title": "Riddles; tengu circles beams", "deserter": {"x": 13, "y": 1.5}, "tengu": {"x": 14, "y": 0}, "act": "II"},
-      {"id": "B7", "title": "Riddle exposes him as deserter", "deserter": {"x": 9, "y": 1}, "tengu": {"x": 10, "y": 0}, "act": "II"},
-      {"id": "B8", "title": "Sheds cuirass against pillar", "deserter": {"x": 6.3, "y": 1.8}, "tengu": {"x": 6, "y": 0}, "act": "II"},
-      {"id": "B9", "title": "Cloak burns; ash on skin", "deserter": {"x": 5, "y": 0.5}, "tengu": {"x": 7, "y": 0}, "act": "II"},
-      {"id": "B10", "title": "Hearth snuffed; backs toward gate", "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}, "act": "II"},
-      {"id": "B11", "title": "THE THRESHOLD (T0–T8)", "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}, "act": "III"},
-      {"id": "B12", "title": "Moves under thunder; tengu hunts pillar", "deserter": {"x": 2, "y": 0}, "tengu": {"x": 8, "y": 1}, "act": "III"},
-      {"id": "B13", "title": "Route choice (open)", "deserter": {"x": -6, "y": 0}, "tengu": {"x": 10, "y": 0}, "act": "III"},
-      {"id": "B14", "title": "Grace received → grace given", "deserter": {"x": 0, "y": 0}, "tengu": {"x": 0, "y": 0}, "act": "III", "open": true},
-      {"id": "B15", "title": "Aftermath", "deserter": {"x": 0, "y": 0}, "tengu": {"x": 0, "y": 0}, "act": "III", "open": true}
+      {"id": "B1", "act": "I · Shelter", "title": "Storm path: he flees in full armour, counting flash to thunder", "tag": "P",
+       "deserter": {"x": -8, "y": 0}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "gate", "light": "lightning", "armourOn": ["kabuto", "menpo", "do", "sode-l", "sode-r", "kote", "haidate", "suneate"]},
+      {"id": "B2", "act": "I · Shelter", "title": "Gate: a flash shows an empty hall; every step clanks", "tag": "P",
+       "deserter": {"x": -0.2, "y": 0}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "gate", "light": "lightning", "armourOn": ["kabuto", "menpo", "do", "sode-l", "sode-r", "kote", "haidate", "suneate"]},
+      {"id": "B3", "act": "I · Shelter", "title": "Hearth: he sets his shoulder guards to dry", "tag": "P",
+       "deserter": {"x": 3.6, "y": -1.0}, "tengu": {"x": 8, "y": 0}, "tenguFaces": "deserter", "light": "hearth", "armourOn": ["kabuto", "menpo", "do", "kote", "haidate", "suneate"], "armourShedHere": ["sode-l", "sode-r"]},
+      {"id": "B4", "act": "I · Shelter", "title": "Altar: helmet and mask off; he dons the straw cloak; hands vanish, shadow stays", "tag": "P",
+       "deserter": {"x": 15.5, "y": 0.3}, "tengu": {"x": 13, "y": 0}, "tenguFaces": "deserter", "light": "hearth (far)", "armourOn": ["do", "kote", "haidate", "suneate"], "armourShedHere": ["kabuto", "menpo"], "cloak": "worn"},
+      {"id": "B5", "act": "I · Shelter", "title": "A voice from the dark above: the riddles begin", "tag": "W",
+       "deserter": {"x": 15, "y": 1}, "tengu": {"x": 14, "y": 0}, "tenguFaces": "deserter", "cloak": "worn"},
+      {"id": "B6", "act": "II · Contest", "title": "Riddles; the tengu circles the beams; the clank betrays him", "tag": "W",
+       "deserter": {"x": 13, "y": 1.5}, "tengu": {"x": 16, "y": 0}, "tenguPath": [{"x": 12, "y": 0}, {"x": 16, "y": 0}], "tenguFaces": "deserter", "cloak": "worn"},
+      {"id": "B7", "act": "II · Contest", "title": "A riddle about war exposes the deserter; it becomes a test of skill", "tag": "W",
+       "deserter": {"x": 9, "y": 1}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "deserter", "cloak": "worn"},
+      {"id": "B8", "act": "II · Contest", "title": "Fan-wind strike; he sheds the cuirass at the pillar to move silently", "tag": "P",
+       "deserter": {"x": 6.3, "y": 1.8}, "tengu": {"x": 6, "y": 0}, "tenguFaces": "deserter", "cloak": "worn", "armourShedHere": ["do"]},
+      {"id": "B9", "act": "II · Contest", "title": "Embers burn the cloak; ash on skin; sweat streaks a cheek clean", "tag": "P/D",
+       "deserter": {"x": 5, "y": 0.5}, "tengu": {"x": 7, "y": 0}, "tenguFaces": "deserter", "cloak": "ash"},
+      {"id": "B10", "act": "II · Contest", "title": "The hearth snuffed: true darkness; he backs toward the gate", "tag": "P",
+       "deserter": {"x": -0.2, "y": -0.4}, "deserterPath": [{"x": 2, "y": -0.4}, {"x": -0.2, "y": -0.4}], "tengu": {"x": 10, "y": 0}, "tenguFaces": "gate", "light": "lightning only", "cloak": "ash"},
+      {"id": "B11", "act": "III · Threshold", "title": "THE THRESHOLD (Test Beat 1, T0–T8)", "tag": "P",
+       "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "pillar", "light": "lightning", "cloak": "ash", "testBeat": true},
+      {"id": "B12", "act": "III · Threshold", "title": "The storm closes in; he moves only under thunder; the tengu hunts the decoy", "tag": "W",
+       "deserter": {"x": 4, "y": 0}, "deserterPath": [{"x": -0.2, "y": 0}, {"x": 4, "y": 0}], "tengu": {"x": 8, "y": 1}, "tenguFaces": "pillar", "cloak": "ash"},
+      {"id": "B13", "act": "III · Escape", "title": "Route choice: (a) out the front into the storm, or (b) inward to the back stair", "tag": "O", "open": true,
+       "deserter": {"x": -6, "y": 0}, "deserterAlt": {"x": 24, "y": 0}, "tengu": null},
+      {"id": "B14", "act": "III · Escape", "title": "Mercy: grace received → grace given", "tag": "W/O", "open": true, "deserter": null, "tengu": null},
+      {"id": "B15", "act": "III · Escape", "title": "Aftermath: the cry, the armour left behind, the cloak's origin?", "tag": "O", "open": true, "deserter": null, "tengu": null}
+    ],
+    "rules": [
+      "If deserter or tengu is null, the position is OPEN: hold the last known position and show it as undecided (do not invent one).",
+      "deserterAlt is the alternative route (b); draw it dashed.",
+      "deserterPath / tenguPath give intermediate points within a beat.",
+      "The tengu is blind: never draw a sight line FROM the tengu. Sight lines are from the deserter only, and must stop at opaque walls."
     ]
   },
   "openIssues": [
