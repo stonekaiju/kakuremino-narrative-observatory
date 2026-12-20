@@ -1,1 +1,306 @@
-PLACEHOLDER_FOR_FULL_HTML_FROM_ATTACHMENT
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kakuremino — Narrative Observatory v0</title>
+<style>
+  body{margin:0;background:#111;color:#ddd;font-family:Georgia,serif;display:flex;flex-direction:column;height:100vh}
+  header{padding:8px 14px;border-bottom:1px solid #333}
+  header h1{font-size:18px;margin:0;letter-spacing:1px}
+  header small{color:#888}
+  main{flex:1;display:flex;min-height:0}
+  #mapwrap{flex:3;min-width:0}
+  svg{width:100%;height:100%;background:#1a1a1a;display:block}
+  aside{flex:1.4;overflow:auto;border-left:1px solid #333;padding:10px 12px;font-size:13px;line-height:1.4}
+  #controls{padding:8px 14px;border-top:1px solid #333;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px}
+  button,select{background:#2a2a2a;color:#ddd;border:1px solid #555;padding:4px 9px;cursor:pointer;font-family:Georgia,serif}
+  button.on{background:#ddd;color:#111}
+  input[type=range]{width:180px}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  td,th{border-bottom:1px solid #333;padding:3px 4px;text-align:left;vertical-align:top}
+  tr.hot{background:#3a3320}
+  .tag{font-family:monospace;font-size:11px;padding:0 4px;border:1px solid #666;border-radius:2px}
+  h3{margin:12px 0 4px;font-size:14px;color:#fff}
+  .warn{color:#f0b040}
+  .muted{color:#888}
+</style>
+</head>
+<body>
+<header>
+  <h1>KAKUREMINO — Narrative Observatory v0</h1>
+  <small>Test Beat 1: "The Threshold" · a VIEW of the state ledger (the ledger in Drive is the master) · Stonekaiju &amp; Luma, with ChatGPT</small>
+</header>
+<main>
+  <div id="mapwrap"><svg id="map" viewBox="-11 -6 40 12"></svg></div>
+  <aside id="panel"></aside>
+</main>
+<div id="controls">
+  <button id="prev">◀</button>
+  <input id="beat" type="range" min="0" max="8" value="0" step="1">
+  <button id="next">▶</button>
+  <strong id="beatlabel"></strong>
+  <span class="muted">Layers:</span>
+  <button data-layer="sound" class="on">Sound</button>
+  <button data-layer="light" class="on">Light &amp; shadow</button>
+  <button data-layer="belief-deserter">Deserter's belief</button>
+  <button data-layer="belief-tengu">Tengu's belief</button>
+  <button data-layer="belief-audience">Audience</button>
+  <span class="muted">Light source:</span>
+  <select id="lightsrc">
+    <option value="lamp">Hearth lamp (inside)</option>
+    <option value="lightning">Lightning (outside the gate)</option>
+  </select>
+</div>
+
+<script type="application/json" id="ledger">
+{
+  "dripX": -0.65,
+  "zones": [
+    {"name": "STORM PATH (wet)", "x": -11, "y": -5, "w": 10.35, "h": 10, "wet": true},
+    {"name": "SILL", "x": -0.4, "y": -2, "w": 0.4, "h": 4, "wet": false},
+    {"name": "OUTER HALL (dry)", "x": 0, "y": -4, "w": 12, "h": 8, "wet": false},
+    {"name": "INNER SANCTUM", "x": 12, "y": -3, "w": 6, "h": 6, "wet": false},
+    {"name": "CAVE PASSAGE", "x": 18, "y": -1, "w": 6, "h": 2, "wet": false},
+    {"name": "BACK STAIR (wet)", "x": 24, "y": -1.5, "w": 4.5, "h": 3, "wet": true}
+  ],
+  "fixtures": [
+    {"name": "hearth + lamp", "x": 3, "y": -1.5, "shape": "circle", "fill": "#c08030"},
+    {"name": "pillar", "x": 6.5, "y": 2.5, "shape": "square", "fill": "#6a5a4a"},
+    {"name": "altar", "x": 16, "y": 0, "shape": "square", "fill": "#777777"}
+  ],
+  "lights": {
+    "lamp": {"x": 3, "y": -1.5},
+    "lightning": {"x": -12, "y": -0.6}
+  },
+  "actors": {
+    "deserter": {"x": -0.2, "y": -0.4},
+    "tengu": {"x": 10, "y": 0}
+  },
+  "armour": [
+    {"name": "helmet", "x": 15.2, "y": 0.8},
+    {"name": "mask", "x": 15.2, "y": -0.8},
+    {"name": "cuirass", "x": 6.05, "y": 2.15},
+    {"name": "shoulder L", "x": 3.8, "y": -0.9},
+    {"name": "shoulder R", "x": 3.8, "y": -2.1}
+  ],
+  "targets": {
+    "gate": {"x": -0.4, "y": 0},
+    "pillar": {"x": 6.3, "y": 2.3},
+    "deepInside": {"x": 15, "y": 0}
+  },
+  "claims": [
+    {"id": "S2", "cls": "K", "status": "P", "text": "Tengu position: roof beam, inner end of the hall"},
+    {"id": "S5", "cls": "K", "status": "A/P", "text": "Ash coverage map: erodes only on wet contact"},
+    {"id": "S6.x", "cls": "C", "status": "P", "text": "Armour per piece: each keeps its own position"},
+    {"id": "S7a", "cls": "K", "status": "P", "text": "Concealment map (what is hidden)"},
+    {"id": "S7b", "cls": "K", "status": "P", "text": "Visibility per observer (derived)"},
+    {"id": "S8", "cls": "K", "status": "P", "text": "Deserter's acoustic emission"},
+    {"id": "S9b", "cls": "K", "status": "P", "text": "Light field: direction and shadows"},
+    {"id": "S10", "cls": "C", "status": "A", "text": "Rain zones: outside wet, inside dry"},
+    {"id": "S11a", "cls": "K", "status": "P", "text": "Natural wind gusts through the gate"},
+    {"id": "S12", "cls": "I", "status": "P", "text": "Tengu's belief about the intruder"},
+    {"id": "P1", "cls": "K→I", "status": "P", "text": "Tengu hears: detected / direction / distance / identified / located"}
+  ],
+  "beats": [
+    {"id": "T0", "title": "Initial state", "ash": 0, "drips": false, "steps": false, "clank": false, "faces": "gate", "tenguBelief": "unknown", "audience": false,
+     "render": "Positions, armour pieces in place, ash on skin, lamp, shadow.", "understand": "Where everyone is (from earlier setups).", "touch": ["S2", "S6.x", "S10"]},
+    {"id": "T1", "title": "Drips strike the left shoulder", "ash": 0, "drips": true, "steps": false, "clank": false, "faces": "gate", "tenguBelief": "unknown", "audience": false,
+     "render": "Drips landing exactly on the shoulder that crosses the drip line.", "understand": "—", "touch": ["S5", "S10"]},
+    {"id": "T2", "title": "Ash washes; skin appears", "ash": 0.12, "drips": true, "steps": false, "clank": false, "faces": "gate", "tenguBelief": "unknown", "audience": false,
+     "render": "A small patch opening at the contact point, edges streaking.", "understand": "He is becoming visible (needs Setup B).", "touch": ["S5", "S7a"]},
+    {"id": "T3", "title": "Concealment and visibility change", "ash": 0.18, "drips": true, "steps": false, "clank": false, "faces": "gate", "tenguBelief": "unknown", "audience": false,
+     "render": "The patch is visible to the camera.", "understand": "The tengu can't see it (blind); the deserter hasn't noticed.", "touch": ["S7a", "S7b"]},
+    {"id": "T4", "title": "Rain masks his steps", "ash": 0.22, "drips": true, "steps": true, "clank": false, "faces": "gate", "tenguBelief": "unknown", "audience": false,
+     "render": "The rain roar louder than his steps on the wet sill.", "understand": "The rain is covering him.", "touch": ["S8", "S10"]},
+    {"id": "T5", "title": "A gust rocks the cuirass: CLANK", "ash": 0.25, "drips": true, "steps": true, "clank": true, "faces": "gate", "tenguBelief": "unknown", "audience": false,
+     "render": "Flame and shadow lean with the gust; the cuirass rocks against the pillar; the clank.", "understand": "The armour he left made the noise. (Gust = chance or providence, agreed.)", "touch": ["S6.x", "S11a", "S9b"]},
+    {"id": "T6", "title": "The tengu turns toward the pillar", "ash": 0.27, "drips": true, "steps": true, "clank": true, "faces": "pillar", "tenguBelief": "unknown", "audience": false,
+     "render": "His head snaps round; wings shift on the beam.", "understand": "He heard it.", "touch": ["S2", "P1"]},
+    {"id": "T7", "title": "The tengu infers: he's at the pillar", "ash": 0.29, "drips": true, "steps": true, "clank": true, "faces": "pillar", "tenguBelief": "pillar", "audience": false,
+     "render": "A confident, predatory settle toward the pillar.", "understand": "The tengu is wrong, and why: all night, clank = the man.", "touch": ["P1", "S12"]},
+    {"id": "T8", "title": "Audience understanding", "ash": 0.3, "drips": true, "steps": true, "clank": true, "faces": "pillar", "tenguBelief": "pillar", "audience": true,
+     "render": "The patch, the shadow and the wrongly-turned tengu held together.", "understand": "All three mistakes at once. ENSURES: deserter at the sill, patch exposed, shadow cast; tengu facing the pillar; cuirass at the pillar.", "touch": ["S7b", "S12", "P1"]}
+  ]
+}
+</script>
+
+<script>
+(function () {
+  const L = JSON.parse(document.getElementById('ledger').textContent);
+  const svg = document.getElementById('map');
+  const NS = 'http://www.w3.org/2000/svg';
+  const layers = { 'sound': true, 'light': true, 'belief-deserter': false, 'belief-tengu': false, 'belief-audience': false };
+  let beat = 0;
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    (parent || svg).appendChild(e);
+    return e;
+  }
+  function label(x, y, s, size, fill, parent, anchor) {
+    const t = el('text', { x: x, y: y, 'font-size': size || 0.4, fill: fill || '#aaa',
+      'text-anchor': anchor || 'middle', 'font-family': 'Georgia, serif' }, parent);
+    t.textContent = s;
+    return t;
+  }
+  function arrowLine(a, b, color, dash, parent, width) {
+    el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: color,
+      'stroke-width': width || 0.07, 'stroke-dasharray': dash || 'none', opacity: 0.9 }, parent);
+    el('circle', { cx: b.x, cy: b.y, r: 0.12, fill: color }, parent);
+  }
+
+  // ---------- static map ----------
+  const defs = el('defs', {});
+  const pat = el('pattern', { id: 'rain', width: 0.6, height: 0.6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(15)' }, defs);
+  el('rect', { x: 0, y: 0, width: 0.6, height: 0.6, fill: '#1c2530' }, pat);
+  el('line', { x1: 0.1, y1: 0, x2: 0.1, y2: 0.35, stroke: '#4a6a8a', 'stroke-width': 0.04 }, pat);
+
+  L.zones.forEach(function (z) {
+    el('rect', { x: z.x, y: z.y, width: z.w, height: z.h, fill: z.wet ? 'url(#rain)' : '#262422', stroke: '#555', 'stroke-width': 0.05 });
+    if (z.name !== 'SILL') label(z.x + z.w / 2, z.y + 0.6, z.name, 0.4, '#888');
+  });
+  label(-0.2, -2.3, 'SILL', 0.3, '#888');
+  el('line', { x1: L.dripX, y1: -4.5, x2: L.dripX, y2: 4.5, stroke: '#6fa8dc', 'stroke-width': 0.06, 'stroke-dasharray': '0.2 0.15' });
+  label(L.dripX, -4.8, 'eave drip line', 0.32, '#6fa8dc');
+  el('line', { x1: 2, y1: 0, x2: 18, y2: 0, stroke: '#5a4a3a', 'stroke-width': 0.25, opacity: 0.55 });
+  label(13.5, -0.4, 'ROOF BEAMS (tengu only)', 0.3, '#8a7a6a');
+  L.fixtures.forEach(function (f) {
+    if (f.shape === 'circle') el('circle', { cx: f.x, cy: f.y, r: 0.4, fill: f.fill, stroke: '#000', 'stroke-width': 0.04 });
+    else el('rect', { x: f.x - 0.3, y: f.y - 0.3, width: 0.6, height: 0.6, fill: f.fill });
+    label(f.x, f.y + 0.95, f.name, 0.3, '#999');
+  });
+
+  const dyn = el('g', {});
+
+  // ---------- dynamic render ----------
+  function render() {
+    while (dyn.firstChild) dyn.removeChild(dyn.firstChild);
+    const b = L.beats[beat];
+    const D = L.actors.deserter, T = L.actors.tengu;
+    const notes = [];
+
+    // light & shadow
+    if (layers.light) {
+      const src = document.getElementById('lightsrc').value === 'lamp' ? L.lights.lamp : L.lights.lightning;
+      const dx = D.x - src.x, dy = D.y - src.y, n = Math.hypot(dx, dy);
+      const ux = dx / n, uy = dy / n, len = 5;
+      const px = -uy * 0.3, py = ux * 0.3;
+      const pts = [[D.x + px, D.y + py], [D.x - px, D.y - py],
+                   [D.x + ux * len - px * 1.8, D.y + uy * len - py * 1.8],
+                   [D.x + ux * len + px * 1.8, D.y + uy * len + py * 1.8]];
+      el('polygon', { points: pts.map(function (p) { return p.join(','); }).join(' '), fill: '#000', opacity: 0.6 }, dyn);
+      el('line', { x1: src.x, y1: src.y, x2: D.x, y2: D.y, stroke: '#e8d080', 'stroke-width': 0.04, opacity: 0.6 }, dyn);
+      const endX = D.x + ux * len;
+      if (endX > 0) {
+        label(D.x + ux * len * 0.6, D.y + uy * len * 0.6 + 0.9, 'shadow falls INTO the hall', 0.32, '#e8d080', dyn);
+      } else {
+        label(D.x + ux * len * 0.6, D.y + uy * len * 0.6 - 0.6, 'shadow falls OUTSIDE, into the rain', 0.32, '#f0b040', dyn);
+        notes.push('<span class="warn">Geometry check:</span> with the hearth lamp inside, the deserter\'s shadow falls OUT through the gate, not into the hall. Spec §1 needs a light source outside (lightning, a lamp at the gate) for a hall-ward shadow. Switch the light source to compare.');
+      }
+      if (b.clank) label(3, -2.6, 'flame leans with the gust', 0.28, '#c08030', dyn);
+    }
+
+    // armour pieces
+    L.armour.forEach(function (a) {
+      const rock = (a.name === 'cuirass' && b.clank);
+      el('rect', { x: a.x - 0.22, y: a.y - 0.22, width: 0.44, height: 0.44, fill: rock ? '#f0b040' : '#8a8a8a',
+        transform: rock ? 'rotate(18 ' + a.x + ' ' + a.y + ')' : '' }, dyn);
+      label(a.x, a.y - 0.35, a.name + (rock ? ' — CLANK' : ''), 0.26, rock ? '#f0b040' : '#aaa', dyn);
+    });
+
+    // deserter (ash body, shoulder over the drip line)
+    const S = { x: D.x - 0.45, y: D.y - 0.05 };
+    el('circle', { cx: D.x, cy: D.y, r: 0.35, fill: '#bbbbbb', opacity: 0.35, stroke: '#ddd', 'stroke-width': 0.03, 'stroke-dasharray': '0.08 0.06' }, dyn);
+    el('line', { x1: D.x, y1: D.y, x2: S.x, y2: S.y, stroke: '#bbb', 'stroke-width': 0.12, opacity: 0.5 }, dyn);
+    if (b.drips) {
+      for (let i = 0; i < 3; i++) el('circle', { cx: S.x + (i - 1) * 0.07, cy: S.y - 0.35 - i * 0.18, r: 0.04, fill: '#6fa8dc' }, dyn);
+    }
+    if (b.ash > 0) el('circle', { cx: S.x, cy: S.y, r: b.ash, fill: '#e8c8a8' }, dyn);
+    label(D.x + 0.1, D.y + 0.85, 'deserter (ash) · worn: sleeves, greaves (visible)', 0.26, '#ccc', dyn);
+
+    // tengu
+    const tgt = L.targets[b.faces];
+    const ang = Math.atan2(tgt.y - T.y, tgt.x - T.x);
+    const tip = { x: T.x + Math.cos(ang) * 0.7, y: T.y + Math.sin(ang) * 0.7 };
+    const l = { x: T.x + Math.cos(ang + 2.5) * 0.45, y: T.y + Math.sin(ang + 2.5) * 0.45 };
+    const r = { x: T.x + Math.cos(ang - 2.5) * 0.45, y: T.y + Math.sin(ang - 2.5) * 0.45 };
+    el('polygon', { points: [tip, l, r].map(function (p) { return p.x + ',' + p.y; }).join(' '), fill: '#222', stroke: '#ddd', 'stroke-width': 0.05 }, dyn);
+    label(T.x, T.y + 0.95, 'TENGU (blind) faces ' + b.faces, 0.28, '#ddd', dyn);
+
+    // sound
+    if (layers.sound) {
+      if (b.steps) {
+        arrowLine({ x: D.x + 0.3, y: D.y }, { x: T.x - 0.5, y: T.y - 0.1 }, '#777', '0.15 0.15', dyn, 0.05);
+        label(5, -0.75, 'steps → masked by the rain roar (below threshold)', 0.28, '#999', dyn);
+      }
+      if (b.clank) {
+        arrowLine({ x: 6.05, y: 2.15 }, { x: T.x - 0.3, y: T.y + 0.3 }, '#f0b040', 'none', dyn, 0.08);
+        label(8.6, 2.0, 'clank: detected ✓ direction ✓ distance ✓', 0.27, '#f0b040', dyn);
+        label(8.6, 2.4, (b.tenguBelief === 'pillar' ? 'identified ✗ located ✗' : 'interpreting…'), 0.27, '#f0b040', dyn);
+      }
+    }
+
+    // beliefs
+    if (layers['belief-deserter']) {
+      const g = L.targets.deepInside;
+      el('circle', { cx: g.x, cy: g.y + 1.6, r: 0.45, fill: 'none', stroke: '#7fbf7f', 'stroke-width': 0.06, 'stroke-dasharray': '0.15 0.1' }, dyn);
+      label(g.x, g.y + 2.5, "deserter thinks the tengu is here", 0.27, '#7fbf7f', dyn);
+      label(D.x - 3.2, D.y - 1.6, 'deserter thinks: invisible ✗  silent ✓', 0.28, '#7fbf7f', dyn);
+    }
+    if (layers['belief-tengu']) {
+      if (b.tenguBelief === 'pillar') {
+        el('circle', { cx: 6.3, cy: 2.3, r: 0.6, fill: 'none', stroke: '#d07070', 'stroke-width': 0.07, 'stroke-dasharray': '0.15 0.1' }, dyn);
+        label(6.3, 3.4, 'tengu thinks the man is HERE (empty armour)', 0.27, '#d07070', dyn);
+      } else {
+        label(T.x, T.y - 1.0, 'tengu: intruder location unknown', 0.27, '#d07070', dyn);
+      }
+    }
+    if (layers['belief-audience'] || b.audience) {
+      if (layers['belief-audience']) {
+        el('circle', { cx: S.x, cy: S.y, r: 0.55, fill: 'none', stroke: '#80b0ff', 'stroke-width': 0.05 }, dyn);
+        label(D.x - 2.6, D.y + 1.7, b.ash > 0 ? 'audience sees: the patch, the shadow, the decoy' : 'audience sees: where everyone truly is', 0.28, '#80b0ff', dyn);
+      }
+    }
+
+    // panel
+    const rows = L.claims.map(function (c) {
+      const hot = b.touch.indexOf(c.id) >= 0;
+      return '<tr class="' + (hot ? 'hot' : '') + '"><td><b>' + c.id + '</b></td><td><span class="tag">' + c.cls + '</span></td><td><span class="tag">' + c.status + '</span></td><td>' + c.text + '</td></tr>';
+    }).join('');
+    document.getElementById('panel').innerHTML =
+      '<h3>' + b.id + ' · ' + b.title + '</h3>' +
+      '<p><b>Model must render:</b> ' + b.render + '</p>' +
+      '<p><b>Audience must understand:</b> ' + b.understand + '</p>' +
+      (notes.length ? '<p>' + notes.join('<br>') + '</p>' : '') +
+      '<h3>State claims (highlighted = changing in this beat)</h3>' +
+      '<table><tr><th>ID</th><th>Class</th><th>Status</th><th>Claim</th></tr>' + rows + '</table>' +
+      '<p class="muted">Classes: C computed · K constrained · I interpreted. Status: A agreed · P proposed. This page is a view; the master ledger lives in the Kakuremino Drive folder.</p>';
+    document.getElementById('beatlabel').textContent = b.id + ' — ' + b.title;
+    document.getElementById('beat').value = beat;
+  }
+
+  // ---------- controls ----------
+  document.getElementById('beat').addEventListener('input', function (e) { beat = parseInt(e.target.value, 10); render(); });
+  document.getElementById('prev').addEventListener('click', function () { beat = Math.max(0, beat - 1); render(); });
+  document.getElementById('next').addEventListener('click', function () { beat = Math.min(L.beats.length - 1, beat + 1); render(); });
+  document.getElementById('lightsrc').addEventListener('change', render);
+  document.querySelectorAll('button[data-layer]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      const k = btn.getAttribute('data-layer');
+      layers[k] = !layers[k];
+      btn.classList.toggle('on', layers[k]);
+      render();
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') { beat = Math.min(L.beats.length - 1, beat + 1); render(); }
+    if (e.key === 'ArrowLeft') { beat = Math.max(0, beat - 1); render(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
