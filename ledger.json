@@ -7,7 +7,7 @@
     "beatSet": "Test Beat 1 — The Threshold",
     "units": "metres, top-down; x runs from the storm path (negative) to the back stair (positive); time in seconds",
     "rule": "This file holds all story state. The page only renders what is here.",
-    "notes": "Added the B1–B12 visible/glimpsed lists, sanctum/passage/back-stair light zones, and the visibilityCheck; corrected B6 tengu glimpse position to (11.5, 0)."
+    "notes": "Added the B1–B12 visible/glimpsed lists, sanctum/passage/back-stair light zones, and the visibilityCheck; corrected B6 tengu glimpse position to (11.5, 0) and his B6 path to start at (14, 0) and end there."
   },
   "legend": {
     "classes": {"C": "computed", "K": "constrained", "I": "interpreted", "K→I": "constrained → interpreted"},
@@ -220,7 +220,7 @@
       {"id": "B5", "act": "I · Shelter", "title": "A voice from the dark above: the riddles begin", "tag": "W",
        "deserter": {"x": 15, "y": 1}, "tengu": {"x": 14, "y": 0}, "tenguFaces": "deserter", "cloak": "worn", "visible": ["altar", "kabuto", "menpo"], "visibleNote": "a voice from the dark: heard, NOT seen"},
       {"id": "B6", "act": "II · Contest", "title": "Riddles; the tengu circles the beams; the clank betrays him", "tag": "W",
-       "deserter": {"x": 13, "y": 1.5}, "tengu": {"x": 11.5, "y": 0}, "tenguPath": [{"x": 12, "y": 0}, {"x": 16, "y": 0}], "tenguFaces": "deserter", "cloak": "worn", "visible": ["altar"], "glimpsed": ["tengu"], "visibleNote": "first GLIMPSE: the tengu, circling, passes between the deserter (13, 1.5) and the hall hearth (3, -1.5), so he is a silhouette against its glow. CORRECTION: v0.4 placed the tengu at (16, 0), behind the deserter's back relative to the hearth, so no silhouette was possible."},
+       "deserter": {"x": 13, "y": 1.5}, "tengu": {"x": 11.5, "y": 0}, "tenguPath": [{"x": 14, "y": 0}, {"x": 16, "y": 0}, {"x": 13, "y": 0}, {"x": 11.5, "y": 0}], "tenguFaces": "deserter", "cloak": "worn", "visible": ["altar"], "glimpsed": ["tengu"], "visibleNote": "first GLIMPSE: the tengu, circling, passes between the deserter (13, 1.5) and the hall hearth (3, -1.5), so he is a silhouette against its glow. CORRECTION: v0.4 placed the tengu at (16, 0), behind the deserter's back relative to the hearth, so no silhouette was possible."},
       {"id": "B7", "act": "II · Contest", "title": "A riddle about war exposes the deserter; it becomes a test of skill", "tag": "W",
        "deserter": {"x": 9, "y": 1}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "deserter", "cloak": "worn", "visible": ["tengu", "pillar", "hearth"], "visibleNote": "seen: the test of skill begins"},
       {"id": "B8", "act": "II · Contest", "title": "Fan-wind strike; he sheds the cuirass at the pillar to move silently", "tag": "P",
