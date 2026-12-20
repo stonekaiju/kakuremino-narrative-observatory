@@ -2,12 +2,12 @@
   "meta": {
     "project": "Kakuremino",
     "view": "Narrative Observatory",
-    "ledgerVersion": "0.7",
+    "ledgerVersion": "0.8",
     "basedOn": "01 — State Ledger v1 + 02 — The Threshold + Wen's light/storm decisions (2026-12-19)",
     "beatSet": "Test Beat 1 — The Threshold",
     "units": "metres, top-down; x runs from the storm path (negative) to the back stair (positive); time in seconds",
     "rule": "This file holds all story state. The page only renders what is here.",
-    "notes": " Merged Luma wholeFilmRoute v0.4 block (detailed tags, paths, open beats as null). Added geometry.beams.height_m 3.2 and geometry.wallHeight_m 2.4 (Luma, 2026-12-20); version stays 0.7 (additive fields)."
+    "notes": "Reverted T-beat positions to the frozen threshold; added heights and the visibility rule."
   },
   "legend": {
     "classes": {"C": "computed", "K": "constrained", "I": "interpreted", "K→I": "constrained → interpreted"},
@@ -55,6 +55,18 @@
     {"id": "deep", "name": "DEEP: hearth only", "xMin": 4.5, "xMax": 12, "sources": ["hearth"], "status": "A",
      "note": "If the hearth is snuffed, true darkness."}
   ],
+  "visibility": {
+    "class": "K",
+    "rule": "canSee(observer, target, beat) = lineOfSight(stops at opaque walls) AND NOT observer.blind AND targetIsLit",
+    "targetIsLit": "the target's lightZone has an active source: lightning \u21d2 beat.flash == true; hearth \u21d2 hearthLit == true",
+    "hearthLit": {"B1": true, "B2": true, "B3": true, "B4": true, "B5": true, "B6": true, "B7": true, "B8": true, "B9": true, "B10": false, "B11": false, "B12": false, "B13": false, "B14": false, "B15": false},
+    "observers": {
+      "tengu": "never sees (blind)",
+      "deserter": "the rule above",
+      "audience": "the camera: whatever is lit in frame, plus what the edit reveals"
+    },
+    "views": "Draw two layers: LINE OF SIGHT (geometry only, thin grey) and CAN SEE (line of sight + lit, bright). They differ most at B2 (tengu unseen) and B10\u2013B12 (hearth out)."
+  },
   "perceptionOfLight": {
     "tengu": "none (blind): light never enters the tengu's perception",
     "deserter": "flashes let him SEE the hall for an instant",
@@ -142,31 +154,31 @@
   "beats": [
     {"id": "T0", "title": "Initial state", "ash": 0, "drips": false, "faces": "gate", "flash": true, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "Positions, armour pieces in place, ash on skin. A flash shows the hall; his shadow thrown inward.", "understand": "Where everyone is (from earlier setups).", "touch": ["S2", "S6.x", "S10", "S9b"],
-     "deserter": {"x": -4.5, "y": 0.2}, "tengu": {"x": 12, "y": 0.2}},
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}},
     {"id": "T1", "title": "Drips strike the left shoulder", "ash": 0, "drips": true, "faces": "gate", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "Darkness at the gate; drips landing on the shoulder across the drip line.", "understand": "—", "touch": ["S5", "S10"],
-     "deserter": {"x": -1.2, "y": -0.1}, "tengu": {"x": 11.5, "y": 0.1}},
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}},
     {"id": "T2", "title": "Ash washes; skin appears", "ash": 0.12, "drips": true, "faces": "gate", "flash": true, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "A flash reveals a small patch opening at the contact point.", "understand": "He is becoming visible (needs Setup B).", "touch": ["S5", "S7a"],
-     "deserter": {"x": -0.2, "y": -0.3}, "tengu": {"x": 11, "y": 0}},
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}},
     {"id": "T3", "title": "Concealment and visibility change", "ash": 0.18, "drips": true, "faces": "gate", "flash": false, "thunderMask": true, "flameLean": false, "audience": false,
      "render": "Thunder rolls; the patch grows unseen in the dark.", "understand": "The tengu can't see it (blind); the deserter hasn't noticed.", "touch": ["S7a", "S7b", "S16"],
-     "deserter": {"x": 1.5, "y": -0.5}, "tengu": {"x": 10.5, "y": 0.2}},
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}},
     {"id": "T4", "title": "Rain masks his steps", "ash": 0.22, "drips": true, "faces": "gate", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "He shifts on the wet sill, whispering the count; the rain roar louder than his steps.", "understand": "The rain covers him; he is timing the storm.", "touch": ["S8", "S10", "S15"],
-     "deserter": {"x": 3.2, "y": -1.0}, "tengu": {"x": 9.5, "y": 0.4}},
+     "deserter": {"x": -0.15, "y": -0.35}, "tengu": {"x": 10, "y": 0}},
     {"id": "T5", "title": "A gust rocks the cuirass: CLANK", "ash": 0.25, "drips": true, "faces": "gate", "flash": true, "thunderMask": false, "flameLean": true, "audience": false,
      "render": "A flash; the gust leans the deep hearth flame; the cuirass rocks against the pillar; the clank.", "understand": "The armour he left made the noise. (Gust = chance or providence, agreed.)", "touch": ["S6.x", "S11a", "S9b"],
-     "deserter": {"x": 6.0, "y": 0.5}, "tengu": {"x": 8.5, "y": 0.6}},
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}},
     {"id": "T6", "title": "The tengu turns toward the pillar", "ash": 0.27, "drips": true, "faces": "pillar", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "His head snaps round; wings shift on the beam.", "understand": "He heard it, between thunders.", "touch": ["S2", "P1"],
-     "deserter": {"x": 9.5, "y": 1.0}, "tengu": {"x": 7.5, "y": 0.8}},
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}},
     {"id": "T7", "title": "The tengu infers: he's at the pillar", "ash": 0.29, "drips": true, "faces": "pillar", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "A confident, predatory settle toward the pillar.", "understand": "The tengu is wrong, and why: all night, clank = the man.", "touch": ["P1", "S12"],
-     "deserter": {"x": 13.5, "y": 0.5}, "tengu": {"x": 6.5, "y": 1.0}},
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}},
     {"id": "T8", "title": "Audience understanding", "ash": 0.3, "drips": true, "faces": "pillar", "flash": true, "thunderMask": true, "flameLean": false, "audience": true,
      "render": "A flash holds the patch, the shadow and the wrongly-turned tengu; thunder follows sooner than before.", "understand": "All three mistakes at once, and the storm is closing. ENSURES: deserter at the sill, patch exposed; tengu facing the pillar; cuirass at the pillar.", "touch": ["S7b", "S12", "P1", "S15"],
-     "deserter": {"x": 15.5, "y": 0.3}, "tengu": {"x": 5.5, "y": 1.2}}
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}}
   ],
   "wholeFilmRoute": {
     "status": "PROVISIONAL: from 04 — Whole-Film Route v0 (Kakuremino Drive). Tags: A agreed · W Wen's leaning · P proposed · O open · D deferred.",
