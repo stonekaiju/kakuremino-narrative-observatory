@@ -2,7 +2,7 @@
   "meta": {
     "project": "Kakuremino",
     "view": "Narrative Observatory",
-    "ledgerVersion": "0.5",
+    "ledgerVersion": "0.6",
     "basedOn": "01 — State Ledger v1 + 02 — The Threshold + Wen's light/storm decisions (2026-12-19)",
     "beatSet": "Test Beat 1 — The Threshold",
     "units": "metres, top-down; x runs from the storm path (negative) to the back stair (positive); time in seconds",
@@ -21,6 +21,10 @@
     "changesFrom0.4": [
       "Added per-beat positions to Threshold T0–T8 so characters move during the detailed sequence",
       "Deserter settles at the sill; tengu turns toward the pillar from T6 onward"
+    ],
+    "changesFrom0.5": [
+      "Expanded Threshold T0–T8 positions so the deserter moves through the temple (storm → gate → hall → sanctum)",
+      "Tengu also moves more substantially on the beams"
     ]
   },
   "legend": {
@@ -155,31 +159,31 @@
   "beats": [
     {"id": "T0", "title": "Initial state", "ash": 0, "drips": false, "faces": "gate", "flash": true, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "Positions, armour pieces in place, ash on skin. A flash shows the hall; his shadow thrown inward.", "understand": "Where everyone is (from earlier setups).", "touch": ["S2", "S6.x", "S10", "S9b"],
-     "deserter": {"x": -0.35, "y": -0.3}, "tengu": {"x": 10.2, "y": 0.1}},
+     "deserter": {"x": -4.5, "y": 0.2}, "tengu": {"x": 12, "y": 0.2}},
     {"id": "T1", "title": "Drips strike the left shoulder", "ash": 0, "drips": true, "faces": "gate", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "Darkness at the gate; drips landing on the shoulder across the drip line.", "understand": "—", "touch": ["S5", "S10"],
-     "deserter": {"x": -0.25, "y": -0.35}, "tengu": {"x": 10.1, "y": 0.05}},
+     "deserter": {"x": -1.2, "y": -0.1}, "tengu": {"x": 11.5, "y": 0.1}},
     {"id": "T2", "title": "Ash washes; skin appears", "ash": 0.12, "drips": true, "faces": "gate", "flash": true, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "A flash reveals a small patch opening at the contact point.", "understand": "He is becoming visible (needs Setup B).", "touch": ["S5", "S7a"],
-     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10.0, "y": 0.0}},
+     "deserter": {"x": -0.2, "y": -0.3}, "tengu": {"x": 11, "y": 0}},
     {"id": "T3", "title": "Concealment and visibility change", "ash": 0.18, "drips": true, "faces": "gate", "flash": false, "thunderMask": true, "flameLean": false, "audience": false,
      "render": "Thunder rolls; the patch grows unseen in the dark.", "understand": "The tengu can't see it (blind); the deserter hasn't noticed.", "touch": ["S7a", "S7b", "S16"],
-     "deserter": {"x": -0.18, "y": -0.42}, "tengu": {"x": 10.0, "y": 0.0}},
+     "deserter": {"x": 1.5, "y": -0.5}, "tengu": {"x": 10.5, "y": 0.2}},
     {"id": "T4", "title": "Rain masks his steps", "ash": 0.22, "drips": true, "faces": "gate", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "He shifts on the wet sill, whispering the count; the rain roar louder than his steps.", "understand": "The rain covers him; he is timing the storm.", "touch": ["S8", "S10", "S15"],
-     "deserter": {"x": -0.15, "y": -0.38}, "tengu": {"x": 9.9, "y": 0.05}},
+     "deserter": {"x": 3.2, "y": -1.0}, "tengu": {"x": 9.5, "y": 0.4}},
     {"id": "T5", "title": "A gust rocks the cuirass: CLANK", "ash": 0.25, "drips": true, "faces": "gate", "flash": true, "thunderMask": false, "flameLean": true, "audience": false,
      "render": "A flash; the gust leans the deep hearth flame; the cuirass rocks against the pillar; the clank.", "understand": "The armour he left made the noise. (Gust = chance or providence, agreed.)", "touch": ["S6.x", "S11a", "S9b"],
-     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 9.8, "y": 0.1}},
+     "deserter": {"x": 6.0, "y": 0.5}, "tengu": {"x": 8.5, "y": 0.6}},
     {"id": "T6", "title": "The tengu turns toward the pillar", "ash": 0.27, "drips": true, "faces": "pillar", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "His head snaps round; wings shift on the beam.", "understand": "He heard it, between thunders.", "touch": ["S2", "P1"],
-     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 9.5, "y": 0.4}},
+     "deserter": {"x": 9.5, "y": 1.0}, "tengu": {"x": 7.5, "y": 0.8}},
     {"id": "T7", "title": "The tengu infers: he's at the pillar", "ash": 0.29, "drips": true, "faces": "pillar", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
      "render": "A confident, predatory settle toward the pillar.", "understand": "The tengu is wrong, and why: all night, clank = the man.", "touch": ["P1", "S12"],
-     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 8.8, "y": 0.8}},
+     "deserter": {"x": 13.5, "y": 0.5}, "tengu": {"x": 6.5, "y": 1.0}},
     {"id": "T8", "title": "Audience understanding", "ash": 0.3, "drips": true, "faces": "pillar", "flash": true, "thunderMask": true, "flameLean": false, "audience": true,
      "render": "A flash holds the patch, the shadow and the wrongly-turned tengu; thunder follows sooner than before.", "understand": "All three mistakes at once, and the storm is closing. ENSURES: deserter at the sill, patch exposed; tengu facing the pillar; cuirass at the pillar.", "touch": ["S7b", "S12", "P1", "S15"],
-     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 8.2, "y": 1.1}}
+     "deserter": {"x": 15.5, "y": 0.3}, "tengu": {"x": 5.5, "y": 1.2}}
   ],
   "wholeFilmRoute": {
     "note": "Provisional positions from KAKUREMINO Whole-Film Route v0. Nothing is canon until Wen approves.",
