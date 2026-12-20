@@ -27,19 +27,14 @@
   .muted{color:var(--muted)}
   .warn{color:var(--warn)}
   #camhint{position:absolute;bottom:8px;left:10px;font-size:11px;color:#888;pointer-events:none;font-family:monospace}
+  #err{display:none;position:absolute;top:12px;left:12px;right:12px;background:#3a2020;color:#f0b040;padding:10px 12px;border:1px solid #a05050;font-size:13px;z-index:10;border-radius:4px}
   @media (max-width:800px){
     main{flex-direction:column}
     aside{border-left:none;border-top:1px solid #333;max-height:35vh}
   }
 </style>
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  }
-}
-</script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
 <header>
@@ -51,6 +46,7 @@
 </header>
 <main>
   <div id="viewwrap">
+    <div id="err"></div>
     <div id="camhint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
   </div>
   <aside id="panel"></aside>
@@ -70,279 +66,280 @@
 {"meta":{"ledgerVersion":"embedded-fallback"},"geometry":{"dripX":-0.65,"zones":[],"walls":[],"openings":[],"fixtures":[]},"beats":[{"id":"T0","title":"Fallback","render":"No ledger loaded","understand":"—","touch":[]}],"claims":[],"wholeFilmRoute":{"beats":[{"id":"B1","title":"Fallback","deserter":{"x":0,"y":0},"tengu":{"x":10,"y":0}}]},"actors":{"deserter":{"x":0,"y":0},"tengu":{"x":10,"y":0}},"targets":{"gate":{"x":-0.4,"y":0}}}
 </script>
 
-<script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
+<script>
 (async function () {
+  function showErr(msg) {
+    const el = document.getElementById('err');
+    el.style.display = 'block';
+    el.textContent = msg;
+    document.getElementById('version').textContent = 'error';
+    console.error(msg);
+  }
+
+  if (typeof THREE === 'undefined') {
+    showErr('Three.js failed to load from CDN. Check network or try a direct open of index3d.html.');
+    return;
+  }
+
   let L;
-  try {
-    const res = await fetch('ledger.json');
-    if (!res.ok) throw new Error('fetch failed');
-    L = await res.json();
-  } catch (e) {
-    console.warn('ledger.json unavailable, using embedded fallback', e);
+  const tryUrls = [
+    'ledger.json',
+    'https://raw.githubusercontent.com/stonekaiju/kakuremino-narrative-observatory/main/ledger.json'
+  ];
+  for (const url of tryUrls) {
+    try {
+      const res = await fetch(url);
+      if (res.ok) { L = await res.json(); break; }
+    } catch (e) { /* continue */ }
+  }
+  if (!L) {
+    console.warn('ledger.json unavailable from relative or raw, using embedded fallback');
     L = JSON.parse(document.getElementById('ledger-fallback').textContent);
   }
 
-  const viewwrap = document.getElementById('viewwrap');
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(viewwrap.clientWidth, viewwrap.clientHeight);
-  renderer.setClearColor(0x1a1a1a);
-  viewwrap.appendChild(renderer.domElement);
-
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0x1a1a1a, 25, 60);
-
-  const camera = new THREE.PerspectiveCamera(50, viewwrap.clientWidth / viewwrap.clientHeight, 0.1, 200);
-  camera.position.set(8, 18, 14);
-
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.08;
-  controls.target.set(6, 0, 0);
-  controls.maxPolarAngle = Math.PI * 0.48;
-  controls.minDistance = 4;
-  controls.maxDistance = 50;
-
-  // Lights
-  scene.add(new THREE.AmbientLight(0x404050, 0.6));
-  const hemi = new THREE.HemisphereLight(0x6fa8dc, 0x222222, 0.4);
-  scene.add(hemi);
-  const dir = new THREE.DirectionalLight(0xffffff, 0.35);
-  dir.position.set(-10, 20, 5);
-  scene.add(dir);
-
-  // Helpers
-  const groupStatic = new THREE.Group();
-  const groupDyn = new THREE.Group();
-  scene.add(groupStatic);
-  scene.add(groupDyn);
-
-  function ledgerToVec3(p, y = 0) {
-    // ledger: x into shrine, y south → Three: X = ledger x, Z = ledger y
-    return new THREE.Vector3(p.x || 0, y, p.y || 0);
-  }
-
-  // Static geometry from ledger
-  const zoneMatDry = new THREE.MeshStandardMaterial({ color: 0x262422, roughness: 0.9 });
-  const zoneMatWet = new THREE.MeshStandardMaterial({ color: 0x1c2530, roughness: 0.85 });
-  (L.geometry?.zones || []).forEach(z => {
-    const geo = new THREE.BoxGeometry(z.w, 0.08, z.h);
-    const mesh = new THREE.Mesh(geo, z.wet ? zoneMatWet : zoneMatDry);
-    mesh.position.copy(ledgerToVec3({ x: z.x + z.w / 2, y: z.y + z.h / 2 }, 0));
-    groupStatic.add(mesh);
-  });
-
-  // Walls as thin boxes
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x444444, roughness: 0.8 });
-  (L.geometry?.walls || []).forEach(w => {
-    const dx = w.x2 - w.x1, dy = w.y2 - w.y1;
-    const len = Math.hypot(dx, dy) || 0.1;
-    const geo = new THREE.BoxGeometry(len, 2.4, 0.18);
-    const mesh = new THREE.Mesh(geo, wallMat);
-    const mid = { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 };
-    mesh.position.copy(ledgerToVec3(mid, 1.2));
-    mesh.rotation.y = -Math.atan2(dy, dx);
-    groupStatic.add(mesh);
-  });
-
-  // Openings (gate) as a thin highlighted frame
-  const openMat = new THREE.MeshStandardMaterial({ color: 0x6fa8dc, emissive: 0x1a3050, roughness: 0.5 });
-  (L.geometry?.openings || []).forEach(o => {
-    const dx = o.x2 - o.x1, dy = o.y2 - o.y1;
-    const len = Math.hypot(dx, dy) || 0.1;
-    const geo = new THREE.BoxGeometry(len, 2.6, 0.12);
-    const mesh = new THREE.Mesh(geo, openMat);
-    const mid = { x: (o.x1 + o.x2) / 2, y: (o.y1 + o.y2) / 2 };
-    mesh.position.copy(ledgerToVec3(mid, 1.3));
-    mesh.rotation.y = -Math.atan2(dy, dx);
-    groupStatic.add(mesh);
-  });
-
-  // Fixtures
-  const fixMat = new THREE.MeshStandardMaterial({ color: 0x6a5a4a });
-  (L.geometry?.fixtures || []).forEach(f => {
-    let mesh;
-    if (f.shape === 'circle') {
-      mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.4, 12), new THREE.MeshStandardMaterial({ color: f.fill || 0xc08030 }));
-      mesh.position.copy(ledgerToVec3(f, 0.2));
-    } else {
-      mesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.8, 0.6), fixMat);
-      mesh.position.copy(ledgerToVec3(f, 0.4));
-    }
-    groupStatic.add(mesh);
-  });
-
-  // Drip line
-  if (L.geometry?.dripX != null) {
-    const drip = new THREE.Mesh(
-      new THREE.BoxGeometry(0.06, 0.02, 10),
-      new THREE.MeshStandardMaterial({ color: 0x6fa8dc, emissive: 0x102030 })
-    );
-    drip.position.copy(ledgerToVec3({ x: L.geometry.dripX, y: 0 }, 0.02));
-    groupStatic.add(drip);
-  }
-
-  // Actors (created once, repositioned)
-  const deserterMat = new THREE.MeshStandardMaterial({ color: 0xbbbbbb, roughness: 0.6 });
-  const deserter = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.9, 4, 8), deserterMat);
-  deserter.position.y = 0.75;
-  groupDyn.add(deserter);
-
-  const tenguMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.7, metalness: 0.1 });
-  const tengu = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 6), tenguMat);
-  tengu.position.y = 1.6; // on the beam
-  groupDyn.add(tengu);
-
-  // Sight lines group
-  const sightGroup = new THREE.Group();
-  groupDyn.add(sightGroup);
-
-  // Trails
-  const trailDeserter = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x7fbf7f }));
-  const trailTengu = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd07070 }));
-  groupDyn.add(trailDeserter);
-  groupDyn.add(trailTengu);
-
-  // State
-  let beat = 0;
-  const beatSlider = document.getElementById('beat');
-  const sightChk = document.getElementById('sightlines');
-  const trailsChk = document.getElementById('trails');
-
-  function getRouteBeat(i) {
-    const beats = L.wholeFilmRoute?.beats || [];
-    return beats[Math.max(0, Math.min(i, beats.length - 1))] || {};
-  }
-
-  function updateActors() {
-    const b = getRouteBeat(beat);
-    const D = b.deserter || L.actors?.deserter || { x: 0, y: 0 };
-    const T = b.tengu || L.actors?.tengu || { x: 10, y: 0 };
-    deserter.position.x = D.x;
-    deserter.position.z = D.y;
-    tengu.position.x = T.x;
-    tengu.position.z = T.y;
-    tengu.lookAt(deserter.position.x, tengu.position.y, deserter.position.z);
-  }
-
-  function updateTrails() {
-    if (!trailsChk.checked) {
-      trailDeserter.visible = false;
-      trailTengu.visible = false;
-      return;
-    }
-    trailDeserter.visible = true;
-    trailTengu.visible = true;
-    const beats = L.wholeFilmRoute?.beats || [];
-    const dPts = [], tPts = [];
-    for (let i = 0; i <= beat && i < beats.length; i++) {
-      const bb = beats[i];
-      if (bb.deserter) dPts.push(bb.deserter.x, 0.1, bb.deserter.y);
-      if (bb.tengu) tPts.push(bb.tengu.x, 1.65, bb.tengu.y);
-    }
-    trailDeserter.geometry.setAttribute('position', new THREE.Float32BufferAttribute(dPts, 3));
-    trailTengu.geometry.setAttribute('position', new THREE.Float32BufferAttribute(tPts, 3));
-  }
-
-  function updateSightLines() {
-    while (sightGroup.children.length) sightGroup.remove(sightGroup.children[0]);
-    if (!sightChk.checked) return;
-    const b = getRouteBeat(beat);
-    const D = b.deserter || { x: 0, y: 0 };
-    const T = b.tengu || { x: 10, y: 0 };
-    const targets = L.targets || {};
-    const color = 0x6fa8dc;
-    function line(from, to, y1, y2) {
-      const pts = [ledgerToVec3(from, y1), ledgerToVec3(to, y2)];
-      const geo = new THREE.BufferGeometry().setFromPoints(pts);
-      const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.7 });
-      sightGroup.add(new THREE.Line(geo, mat));
-    }
-    line(D, T, 1.0, 1.6);
-    if (targets.gate) line(D, targets.gate, 1.0, 0.5);
-    if (targets.pillar) line(D, targets.pillar, 1.0, 0.5);
-    if (targets.deepInside) line(D, targets.deepInside, 1.0, 0.5);
-  }
-
-  function updatePanel() {
-    const routeBeat = getRouteBeat(beat);
-    const tBeat = (L.beats || [])[Math.min(beat, (L.beats || []).length - 1)] || {};
-    let html = `<h3>${routeBeat.id || '?'} · ${routeBeat.title || ''}</h3>`;
-    html += `<p><b>Act:</b> ${routeBeat.act || '—'} ${routeBeat.open ? '<span class="warn">(open)</span>' : ''}</p>`;
-    html += `<p>Deserter: (${(routeBeat.deserter?.x ?? 0).toFixed(1)}, ${(routeBeat.deserter?.y ?? 0).toFixed(1)})<br>`;
-    html += `Tengu: (${(routeBeat.tengu?.x ?? 0).toFixed(1)}, ${(routeBeat.tengu?.y ?? 0).toFixed(1)})</p>`;
-    if (tBeat.render) {
-      html += `<p><b>Model must render:</b> ${tBeat.render}</p>`;
-      html += `<p><b>Audience must understand:</b> ${tBeat.understand || '—'}</p>`;
-    }
-    const rows = (L.claims || []).map(c => {
-      const hot = (tBeat.touch || []).indexOf(c.id) >= 0;
-      return `<tr class="${hot ? 'hot' : ''}"><td><b>${c.id}</b></td><td><span class="tag">${c.cls}</span></td><td><span class="tag">${c.status}</span></td><td>${c.text}</td></tr>`;
-    }).join('');
-    if (rows) {
-      html += `<h3>State claims</h3><table><tr><th>ID</th><th>Class</th><th>Status</th><th>Claim</th></tr>${rows}</table>`;
-    }
-    html += `<p class="muted">This page is a view. Camera is free for motion reference. Master ledger in Drive / ledger.json.</p>`;
-    document.getElementById('panel').innerHTML = html;
-    document.getElementById('beatlabel').textContent = (routeBeat.id || '') + ' — ' + (routeBeat.title || '');
-    document.getElementById('beat').value = beat;
-  }
-
-  function updateCamLabel() {
-    const p = camera.position;
-    document.getElementById('campos').textContent =
-      `cam ${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`;
-  }
-
-  function renderState() {
-    updateActors();
-    updateTrails();
-    updateSightLines();
-    updatePanel();
-  }
-
-  // Controls
-  const maxBeat = (L.wholeFilmRoute?.beats?.length || 1) - 1;
-  beatSlider.max = maxBeat;
-  beatSlider.addEventListener('input', e => { beat = parseInt(e.target.value, 10); renderState(); });
-  document.getElementById('prev').addEventListener('click', () => { beat = Math.max(0, beat - 1); renderState(); });
-  document.getElementById('next').addEventListener('click', () => { beat = Math.min(maxBeat, beat + 1); renderState(); });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight') { beat = Math.min(maxBeat, beat + 1); renderState(); }
-    if (e.key === 'ArrowLeft') { beat = Math.max(0, beat - 1); renderState(); }
-  });
-  sightChk.addEventListener('change', renderState);
-  trailsChk.addEventListener('change', renderState);
-  document.getElementById('resetCam').addEventListener('click', () => {
-    camera.position.set(8, 18, 14);
-    controls.target.set(6, 0, 0);
-    controls.update();
-  });
-
-  // Version
-  document.getElementById('version').textContent = `ledger ${L.meta?.ledgerVersion || 'unknown'} · 3D minimal`;
-
-  // Resize
-  window.addEventListener('resize', () => {
-    const w = viewwrap.clientWidth, h = viewwrap.clientHeight;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+  try {
+    const viewwrap = document.getElementById('viewwrap');
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const w = viewwrap.clientWidth || 800;
+    const h = viewwrap.clientHeight || 500;
     renderer.setSize(w, h);
-  });
+    renderer.setClearColor(0x1a1a1a);
+    viewwrap.appendChild(renderer.domElement);
 
-  // Animate
-  function animate() {
-    requestAnimationFrame(animate);
-    controls.update();
-    updateCamLabel();
-    renderer.render(scene, camera);
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.Fog(0x1a1a1a, 25, 60);
+
+    const camera = new THREE.PerspectiveCamera(50, w / h, 0.1, 200);
+    camera.position.set(8, 18, 14);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.target.set(6, 0, 0);
+    controls.maxPolarAngle = Math.PI * 0.48;
+    controls.minDistance = 4;
+    controls.maxDistance = 50;
+
+    scene.add(new THREE.AmbientLight(0x404050, 0.6));
+    scene.add(new THREE.HemisphereLight(0x6fa8dc, 0x222222, 0.4));
+    const dir = new THREE.DirectionalLight(0xffffff, 0.35);
+    dir.position.set(-10, 20, 5);
+    scene.add(dir);
+
+    const groupStatic = new THREE.Group();
+    const groupDyn = new THREE.Group();
+    scene.add(groupStatic);
+    scene.add(groupDyn);
+
+    function ledgerToVec3(p, y) {
+      return new THREE.Vector3(p.x || 0, y || 0, p.y || 0);
+    }
+
+    const zoneMatDry = new THREE.MeshStandardMaterial({ color: 0x262422, roughness: 0.9 });
+    const zoneMatWet = new THREE.MeshStandardMaterial({ color: 0x1c2530, roughness: 0.85 });
+    (L.geometry?.zones || []).forEach(function(z) {
+      const geo = new THREE.BoxGeometry(z.w, 0.08, z.h);
+      const mesh = new THREE.Mesh(geo, z.wet ? zoneMatWet : zoneMatDry);
+      mesh.position.copy(ledgerToVec3({ x: z.x + z.w / 2, y: z.y + z.h / 2 }, 0));
+      groupStatic.add(mesh);
+    });
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x444444, roughness: 0.8 });
+    (L.geometry?.walls || []).forEach(function(w) {
+      const dx = w.x2 - w.x1, dy = w.y2 - w.y1;
+      const len = Math.hypot(dx, dy) || 0.1;
+      const geo = new THREE.BoxGeometry(len, 2.4, 0.18);
+      const mesh = new THREE.Mesh(geo, wallMat);
+      const mid = { x: (w.x1 + w.x2) / 2, y: (w.y1 + w.y2) / 2 };
+      mesh.position.copy(ledgerToVec3(mid, 1.2));
+      mesh.rotation.y = -Math.atan2(dy, dx);
+      groupStatic.add(mesh);
+    });
+
+    const openMat = new THREE.MeshStandardMaterial({ color: 0x6fa8dc, emissive: 0x1a3050, roughness: 0.5 });
+    (L.geometry?.openings || []).forEach(function(o) {
+      const dx = o.x2 - o.x1, dy = o.y2 - o.y1;
+      const len = Math.hypot(dx, dy) || 0.1;
+      const geo = new THREE.BoxGeometry(len, 2.6, 0.12);
+      const mesh = new THREE.Mesh(geo, openMat);
+      const mid = { x: (o.x1 + o.x2) / 2, y: (o.y1 + o.y2) / 2 };
+      mesh.position.copy(ledgerToVec3(mid, 1.3));
+      mesh.rotation.y = -Math.atan2(dy, dx);
+      groupStatic.add(mesh);
+    });
+
+    const fixMat = new THREE.MeshStandardMaterial({ color: 0x6a5a4a });
+    (L.geometry?.fixtures || []).forEach(function(f) {
+      let mesh;
+      if (f.shape === 'circle') {
+        mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.4, 12), new THREE.MeshStandardMaterial({ color: f.fill || 0xc08030 }));
+        mesh.position.copy(ledgerToVec3(f, 0.2));
+      } else {
+        mesh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.8, 0.6), fixMat);
+        mesh.position.copy(ledgerToVec3(f, 0.4));
+      }
+      groupStatic.add(mesh);
+    });
+
+    if (L.geometry?.dripX != null) {
+      const drip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.02, 10),
+        new THREE.MeshStandardMaterial({ color: 0x6fa8dc, emissive: 0x102030 })
+      );
+      drip.position.copy(ledgerToVec3({ x: L.geometry.dripX, y: 0 }, 0.02));
+      groupStatic.add(drip);
+    }
+
+    const deserter = new THREE.Mesh(new THREE.CapsuleGeometry(0.28, 0.9, 4, 8), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, roughness: 0.6 }));
+    deserter.position.y = 0.75;
+    groupDyn.add(deserter);
+
+    const tengu = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.1, 6), new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.7 }));
+    tengu.position.y = 1.6;
+    groupDyn.add(tengu);
+
+    const sightGroup = new THREE.Group();
+    groupDyn.add(sightGroup);
+
+    const trailDeserter = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x7fbf7f }));
+    const trailTengu = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xd07070 }));
+    groupDyn.add(trailDeserter);
+    groupDyn.add(trailTengu);
+
+    let beat = 0;
+    const beatSlider = document.getElementById('beat');
+    const sightChk = document.getElementById('sightlines');
+    const trailsChk = document.getElementById('trails');
+
+    function getRouteBeat(i) {
+      const beats = L.wholeFilmRoute?.beats || [];
+      return beats[Math.max(0, Math.min(i, beats.length - 1))] || {};
+    }
+
+    function updateActors() {
+      const b = getRouteBeat(beat);
+      const D = b.deserter || L.actors?.deserter || { x: 0, y: 0 };
+      const T = b.tengu || L.actors?.tengu || { x: 10, y: 0 };
+      deserter.position.x = D.x;
+      deserter.position.z = D.y;
+      tengu.position.x = T.x;
+      tengu.position.z = T.y;
+      tengu.lookAt(deserter.position.x, tengu.position.y, deserter.position.z);
+    }
+
+    function updateTrails() {
+      if (!trailsChk.checked) {
+        trailDeserter.visible = false;
+        trailTengu.visible = false;
+        return;
+      }
+      trailDeserter.visible = true;
+      trailTengu.visible = true;
+      const beats = L.wholeFilmRoute?.beats || [];
+      const dPts = [], tPts = [];
+      for (let i = 0; i <= beat && i < beats.length; i++) {
+        const bb = beats[i];
+        if (bb.deserter) dPts.push(bb.deserter.x, 0.1, bb.deserter.y);
+        if (bb.tengu) tPts.push(bb.tengu.x, 1.65, bb.tengu.y);
+      }
+      trailDeserter.geometry.setAttribute('position', new THREE.Float32BufferAttribute(dPts, 3));
+      trailTengu.geometry.setAttribute('position', new THREE.Float32BufferAttribute(tPts, 3));
+    }
+
+    function updateSightLines() {
+      while (sightGroup.children.length) sightGroup.remove(sightGroup.children[0]);
+      if (!sightChk.checked) return;
+      const b = getRouteBeat(beat);
+      const D = b.deserter || { x: 0, y: 0 };
+      const T = b.tengu || { x: 10, y: 0 };
+      const targets = L.targets || {};
+      function line(from, to, y1, y2) {
+        const pts = [ledgerToVec3(from, y1), ledgerToVec3(to, y2)];
+        const geo = new THREE.BufferGeometry().setFromPoints(pts);
+        const mat = new THREE.LineBasicMaterial({ color: 0x6fa8dc, transparent: true, opacity: 0.7 });
+        sightGroup.add(new THREE.Line(geo, mat));
+      }
+      line(D, T, 1.0, 1.6);
+      if (targets.gate) line(D, targets.gate, 1.0, 0.5);
+      if (targets.pillar) line(D, targets.pillar, 1.0, 0.5);
+      if (targets.deepInside) line(D, targets.deepInside, 1.0, 0.5);
+    }
+
+    function updatePanel() {
+      const routeBeat = getRouteBeat(beat);
+      const tBeat = (L.beats || [])[Math.min(beat, (L.beats || []).length - 1)] || {};
+      let html = '<h3>' + (routeBeat.id || '?') + ' · ' + (routeBeat.title || '') + '</h3>';
+      html += '<p><b>Act:</b> ' + (routeBeat.act || '—') + (routeBeat.open ? ' <span class="warn">(open)</span>' : '') + '</p>';
+      html += '<p>Deserter: (' + (routeBeat.deserter?.x ?? 0).toFixed(1) + ', ' + (routeBeat.deserter?.y ?? 0).toFixed(1) + ')<br>';
+      html += 'Tengu: (' + (routeBeat.tengu?.x ?? 0).toFixed(1) + ', ' + (routeBeat.tengu?.y ?? 0).toFixed(1) + ')</p>';
+      if (tBeat.render) {
+        html += '<p><b>Model must render:</b> ' + tBeat.render + '</p>';
+        html += '<p><b>Audience must understand:</b> ' + (tBeat.understand || '—') + '</p>';
+      }
+      const rows = (L.claims || []).map(function(c) {
+        const hot = (tBeat.touch || []).indexOf(c.id) >= 0;
+        return '<tr class="' + (hot ? 'hot' : '') + '"><td><b>' + c.id + '</b></td><td><span class="tag">' + c.cls + '</span></td><td><span class="tag">' + c.status + '</span></td><td>' + c.text + '</td></tr>';
+      }).join('');
+      if (rows) {
+        html += '<h3>State claims</h3><table><tr><th>ID</th><th>Class</th><th>Status</th><th>Claim</th></tr>' + rows + '</table>';
+      }
+      html += '<p class="muted">This page is a view. Camera is free for motion reference. Master ledger in Drive / ledger.json.</p>';
+      document.getElementById('panel').innerHTML = html;
+      document.getElementById('beatlabel').textContent = (routeBeat.id || '') + ' — ' + (routeBeat.title || '');
+      document.getElementById('beat').value = beat;
+    }
+
+    function updateCamLabel() {
+      const p = camera.position;
+      document.getElementById('campos').textContent = 'cam ' + p.x.toFixed(1) + ', ' + p.y.toFixed(1) + ', ' + p.z.toFixed(1);
+    }
+
+    function renderState() {
+      updateActors();
+      updateTrails();
+      updateSightLines();
+      updatePanel();
+    }
+
+    const maxBeat = (L.wholeFilmRoute?.beats?.length || 1) - 1;
+    beatSlider.max = maxBeat;
+    beatSlider.addEventListener('input', function(e) { beat = parseInt(e.target.value, 10); renderState(); });
+    document.getElementById('prev').addEventListener('click', function() { beat = Math.max(0, beat - 1); renderState(); });
+    document.getElementById('next').addEventListener('click', function() { beat = Math.min(maxBeat, beat + 1); renderState(); });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'ArrowRight') { beat = Math.min(maxBeat, beat + 1); renderState(); }
+      if (e.key === 'ArrowLeft') { beat = Math.max(0, beat - 1); renderState(); }
+    });
+    sightChk.addEventListener('change', renderState);
+    trailsChk.addEventListener('change', renderState);
+    document.getElementById('resetCam').addEventListener('click', function() {
+      camera.position.set(8, 18, 14);
+      controls.target.set(6, 0, 0);
+      controls.update();
+    });
+
+    document.getElementById('version').textContent = 'ledger ' + (L.meta?.ledgerVersion || 'unknown') + ' · 3D minimal';
+
+    window.addEventListener('resize', function() {
+      const nw = viewwrap.clientWidth || 800, nh = viewwrap.clientHeight || 500;
+      camera.aspect = nw / nh;
+      camera.updateProjectionMatrix();
+      renderer.setSize(nw, nh);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      updateCamLabel();
+      renderer.render(scene, camera);
+    }
+
+    renderState();
+    animate();
+  } catch (e) {
+    showErr('3D init failed: ' + e.message);
   }
-
-  renderState();
-  animate();
 })();
 </script>
 </body>
