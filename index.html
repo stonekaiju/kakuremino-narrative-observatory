@@ -154,22 +154,22 @@
 
   function getActorPos(actorKey) {
     const b = currentBeat();
-    if (mode === 'route' && b[actorKey]) return b[actorKey];
+    if (b[actorKey] && typeof b[actorKey].x === 'number') return b[actorKey];
     return L.actors?.[actorKey] || { x: 0, y: 0 };
   }
 
   function drawTrail(actorKey, color, parent) {
-    if (mode !== 'route' || !L.wholeFilmRoute?.beats) return;
+    const beats = mode === 'route' ? (L.wholeFilmRoute?.beats || []) : (L.beats || []);
     const points = [];
-    for (let i = 0; i <= beat && i < L.wholeFilmRoute.beats.length; i++) {
-      const p = L.wholeFilmRoute.beats[i][actorKey];
+    for (let i = 0; i <= beat && i < beats.length; i++) {
+      const p = beats[i][actorKey];
       if (p && typeof p.x === 'number') points.push(p);
     }
     if (points.length < 2) return;
     const pts = points.map(p => `${p.x},${p.y}`).join(' ');
-    el('polyline', { points: pts, fill: 'none', stroke: color, 'stroke-width': 0.08, opacity: 0.7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, parent);
+    el('polyline', { points: pts, fill: 'none', stroke: color, 'stroke-width': 0.08, opacity: 0.65, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, parent);
     points.forEach((p, i) => {
-      if (i < points.length - 1) el('circle', { cx: p.x, cy: p.y, r: 0.08, fill: color, opacity: 0.5 }, parent);
+      if (i < points.length - 1) el('circle', { cx: p.x, cy: p.y, r: 0.07, fill: color, opacity: 0.45 }, parent);
     });
   }
 
@@ -194,10 +194,9 @@
     const notes = [];
     const showFlash = mode === 'threshold' && flashToggle.checked && b.flash;
 
-    if (mode === 'route') {
-      drawTrail('deserter', '#7fbf7f', dyn);
-      drawTrail('tengu', '#d07070', dyn);
-    }
+    // Trails in both modes
+    drawTrail('deserter', '#7fbf7f', dyn);
+    drawTrail('tengu', '#d07070', dyn);
 
     // Light zones as tinted bands
     if (layers.light && L.lightZones && mode === 'threshold') {
