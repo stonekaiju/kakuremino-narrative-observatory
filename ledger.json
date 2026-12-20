@@ -2,12 +2,12 @@
   "meta": {
     "project": "Kakuremino",
     "view": "Narrative Observatory",
-    "ledgerVersion": "0.8",
+    "ledgerVersion": "0.9",
     "basedOn": "01 — State Ledger v1 + 02 — The Threshold + Wen's light/storm decisions (2026-12-19)",
     "beatSet": "Test Beat 1 — The Threshold",
     "units": "metres, top-down; x runs from the storm path (negative) to the back stair (positive); time in seconds",
     "rule": "This file holds all story state. The page only renders what is here.",
-    "notes": "Reverted T-beat positions to the frozen threshold; added heights and the visibility rule."
+    "notes": "Added the B1–B12 visible/glimpsed lists, sanctum/passage/back-stair light zones, and the visibilityCheck; corrected B6 tengu glimpse position to (11.5, 0)."
   },
   "legend": {
     "classes": {"C": "computed", "K": "constrained", "I": "interpreted", "K→I": "constrained → interpreted"},
@@ -53,7 +53,13 @@
     {"id": "boundary", "name": "BOUNDARY: flashes + flickering hearth", "xMin": 1.5, "xMax": 4.5, "sources": ["lightning", "hearth"], "status": "W",
      "note": "Both lights reach; unstable, disrupts the deserter's plans."},
     {"id": "deep", "name": "DEEP: hearth only", "xMin": 4.5, "xMax": 12, "sources": ["hearth"], "status": "A",
-     "note": "If the hearth is snuffed, true darkness."}
+     "note": "If the hearth is snuffed, true darkness."},
+    {"id": "sanctum", "name": "SANCTUM: far hearth glow", "xMin": 12, "xMax": 18, "sources": ["hearth"], "strength": "dim", "status": "P",
+     "note": "The hall hearth reaches the sanctum only as a far glow: enough for silhouettes, not for detail. Dark once the hearth is out (B10+)."},
+    {"id": "passage", "name": "CAVE PASSAGE: dark", "xMin": 18, "xMax": 24, "sources": [], "status": "P",
+     "note": "No light source. Movement here is by sound and touch."},
+    {"id": "backstair", "name": "BACK STAIR: lightning only", "xMin": 24, "xMax": 28.5, "sources": ["lightning"], "status": "P",
+     "note": "Open to the storm: lit only in flashes."}
   ],
   "visibility": {
     "class": "K",
@@ -66,6 +72,25 @@
       "audience": "the camera: whatever is lit in frame, plus what the edit reveals"
     },
     "views": "Draw two layers: LINE OF SIGHT (geometry only, thin grey) and CAN SEE (line of sight + lit, bright). They differ most at B2 (tengu unseen) and B10\u2013B12 (hearth out)."
+  },
+  "visibilityCheck": {
+    "observer": "deserter (the tengu is blind; the audience is the camera)",
+    "canon": "The authored list is canon. The rule is a check that never overrides it.",
+    "degrees": {
+      "visible": "seen: bright line",
+      "glimpsed": "silhouette only: dim line",
+      "absent": "not seen: dark"
+    },
+    "rule": "computed = lineOfSight (stops at opaque walls) AND targetLit",
+    "targetLit": "the target's lightZone has an active source at that beat: lightning ⇒ a flash; hearth ⇒ hearthLit (true B1–B9, false B10+); a 'dim' zone supports glimpsed, not visible",
+    "abstain": "If a target has NO light zone, or the rule lacks the data (e.g. height), the check returns UNKNOWN (grey) and never cries error.",
+    "flags": {
+      "amber": "authored seen/glimpsed, computed impossible: a story error",
+      "blue": "authored not seen, computed possible: a deliberate concealment; show visibleNote",
+      "grey": "unknown: the data is silent",
+      "lavender": "flash-only sighting (Muse's marker)"
+    },
+    "knownLimits": "The rule is height-blind (2D). B2's concealment above the light is a case it cannot model; the list carries it."
   },
   "perceptionOfLight": {
     "tengu": "none (blind): light never enters the tengu's perception",
@@ -185,33 +210,33 @@
     "testBeatLink": {"routeBeat": "B11", "testBeats": "T0–T8 (the 'beats' array)"},
     "beats": [
       {"id": "B1", "act": "I · Shelter", "title": "Storm path: he flees in full armour, counting flash to thunder", "tag": "P",
-       "deserter": {"x": -8, "y": 0}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "gate", "light": "lightning", "armourOn": ["kabuto", "menpo", "do", "sode-l", "sode-r", "kote", "haidate", "suneate"]},
+       "deserter": {"x": -8, "y": 0}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "gate", "light": "lightning", "armourOn": ["kabuto", "menpo", "do", "sode-l", "sode-r", "kote", "haidate", "suneate"], "visible": ["gate"], "visibleNote": "lightning only: the shrine silhouette in flashes"},
       {"id": "B2", "act": "I · Shelter", "title": "Gate: a flash shows an empty hall; every step clanks", "tag": "P",
-       "deserter": {"x": -0.2, "y": 0}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "gate", "light": "lightning", "armourOn": ["kabuto", "menpo", "do", "sode-l", "sode-r", "kote", "haidate", "suneate"]},
+       "deserter": {"x": -0.2, "y": 0}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "gate", "light": "lightning", "armourOn": ["kabuto", "menpo", "do", "sode-l", "sode-r", "kote", "haidate", "suneate"], "visible": ["gate", "pillar"], "visibleNote": "a flash shows an EMPTY hall: the tengu sits at 3.2 m, above the light (deliberate concealment)"},
       {"id": "B3", "act": "I · Shelter", "title": "Hearth: he sets his shoulder guards to dry", "tag": "P",
-       "deserter": {"x": 3.6, "y": -1.0}, "tengu": {"x": 8, "y": 0}, "tenguFaces": "deserter", "light": "hearth", "armourOn": ["kabuto", "menpo", "do", "kote", "haidate", "suneate"], "armourShedHere": ["sode-l", "sode-r"]},
+       "deserter": {"x": 3.6, "y": -1.0}, "tengu": {"x": 8, "y": 0}, "tenguFaces": "deserter", "light": "hearth", "armourOn": ["kabuto", "menpo", "do", "kote", "haidate", "suneate"], "armourShedHere": ["sode-l", "sode-r"], "visible": ["hearth", "pillar", "sode-l", "sode-r"]},
       {"id": "B4", "act": "I · Shelter", "title": "Altar: helmet and mask off; he dons the straw cloak; hands vanish, shadow stays", "tag": "P",
-       "deserter": {"x": 15.5, "y": 0.3}, "tengu": {"x": 13, "y": 0}, "tenguFaces": "deserter", "light": "hearth (far)", "armourOn": ["do", "kote", "haidate", "suneate"], "armourShedHere": ["kabuto", "menpo"], "cloak": "worn"},
+       "deserter": {"x": 15.5, "y": 0.3}, "tengu": {"x": 13, "y": 0}, "tenguFaces": "deserter", "light": "hearth (far)", "armourOn": ["do", "kote", "haidate", "suneate"], "armourShedHere": ["kabuto", "menpo"], "cloak": "worn", "visible": ["altar", "kabuto", "menpo", "hearth"], "visibleNote": "the hearth as a far glow from the sanctum"},
       {"id": "B5", "act": "I · Shelter", "title": "A voice from the dark above: the riddles begin", "tag": "W",
-       "deserter": {"x": 15, "y": 1}, "tengu": {"x": 14, "y": 0}, "tenguFaces": "deserter", "cloak": "worn"},
+       "deserter": {"x": 15, "y": 1}, "tengu": {"x": 14, "y": 0}, "tenguFaces": "deserter", "cloak": "worn", "visible": ["altar", "kabuto", "menpo"], "visibleNote": "a voice from the dark: heard, NOT seen"},
       {"id": "B6", "act": "II · Contest", "title": "Riddles; the tengu circles the beams; the clank betrays him", "tag": "W",
-       "deserter": {"x": 13, "y": 1.5}, "tengu": {"x": 16, "y": 0}, "tenguPath": [{"x": 12, "y": 0}, {"x": 16, "y": 0}], "tenguFaces": "deserter", "cloak": "worn"},
+       "deserter": {"x": 13, "y": 1.5}, "tengu": {"x": 11.5, "y": 0}, "tenguPath": [{"x": 12, "y": 0}, {"x": 16, "y": 0}], "tenguFaces": "deserter", "cloak": "worn", "visible": ["altar"], "glimpsed": ["tengu"], "visibleNote": "first GLIMPSE: the tengu, circling, passes between the deserter (13, 1.5) and the hall hearth (3, -1.5), so he is a silhouette against its glow. CORRECTION: v0.4 placed the tengu at (16, 0), behind the deserter's back relative to the hearth, so no silhouette was possible."},
       {"id": "B7", "act": "II · Contest", "title": "A riddle about war exposes the deserter; it becomes a test of skill", "tag": "W",
-       "deserter": {"x": 9, "y": 1}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "deserter", "cloak": "worn"},
+       "deserter": {"x": 9, "y": 1}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "deserter", "cloak": "worn", "visible": ["tengu", "pillar", "hearth"], "visibleNote": "seen: the test of skill begins"},
       {"id": "B8", "act": "II · Contest", "title": "Fan-wind strike; he sheds the cuirass at the pillar to move silently", "tag": "P",
-       "deserter": {"x": 6.3, "y": 1.8}, "tengu": {"x": 6, "y": 0}, "tenguFaces": "deserter", "cloak": "worn", "armourShedHere": ["do"]},
+       "deserter": {"x": 6.3, "y": 1.8}, "tengu": {"x": 6, "y": 0}, "tenguFaces": "deserter", "cloak": "worn", "armourShedHere": ["do"], "visible": ["tengu", "pillar", "do", "hearth"]},
       {"id": "B9", "act": "II · Contest", "title": "Embers burn the cloak; ash on skin; sweat streaks a cheek clean", "tag": "P/D",
-       "deserter": {"x": 5, "y": 0.5}, "tengu": {"x": 7, "y": 0}, "tenguFaces": "deserter", "cloak": "ash"},
+       "deserter": {"x": 5, "y": 0.5}, "tengu": {"x": 7, "y": 0}, "tenguFaces": "deserter", "cloak": "ash", "visible": ["tengu", "do", "hearth"], "visibleNote": "the hearth gutters"},
       {"id": "B10", "act": "II · Contest", "title": "The hearth snuffed: true darkness; he backs toward the gate", "tag": "P",
-       "deserter": {"x": -0.2, "y": -0.4}, "deserterPath": [{"x": 2, "y": -0.4}, {"x": -0.2, "y": -0.4}], "tengu": {"x": 10, "y": 0}, "tenguFaces": "gate", "light": "lightning only", "cloak": "ash"},
+       "deserter": {"x": -0.2, "y": -0.4}, "deserterPath": [{"x": 2, "y": -0.4}, {"x": -0.2, "y": -0.4}], "tengu": {"x": 10, "y": 0}, "tenguFaces": "gate", "light": "lightning only", "cloak": "ash", "visible": ["gate"], "visibleNote": "hearth OUT: only flashes at the gate"},
       {"id": "B11", "act": "III · Threshold", "title": "THE THRESHOLD (Test Beat 1, T0–T8)", "tag": "P",
-       "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "pillar", "light": "lightning", "cloak": "ash", "testBeat": true},
+       "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}, "tenguFaces": "pillar", "light": "lightning", "cloak": "ash", "testBeat": true, "visible": ["gate"], "visibleNote": "frozen threshold: lightning doesn't reach the beam"},
       {"id": "B12", "act": "III · Threshold", "title": "The storm closes in; he moves only under thunder; the tengu hunts the decoy", "tag": "W",
-       "deserter": {"x": 4, "y": 0}, "deserterPath": [{"x": -0.2, "y": 0}, {"x": 4, "y": 0}], "tengu": {"x": 8, "y": 1}, "tenguFaces": "pillar", "cloak": "ash"},
+       "deserter": {"x": 4, "y": 0}, "deserterPath": [{"x": -0.2, "y": 0}, {"x": 4, "y": 0}], "tengu": {"x": 8, "y": 1}, "tenguFaces": "pillar", "cloak": "ash", "visible": ["gate"], "visibleNote": "he moves blind, by sound and count"},
       {"id": "B13", "act": "III · Escape", "title": "Route choice: (a) out the front into the storm, or (b) inward to the back stair", "tag": "O", "open": true,
-       "deserter": {"x": -6, "y": 0}, "deserterAlt": {"x": 24, "y": 0}, "tengu": null},
-      {"id": "B14", "act": "III · Escape", "title": "Mercy: grace received → grace given", "tag": "W/O", "open": true, "deserter": null, "tengu": null},
-      {"id": "B15", "act": "III · Escape", "title": "Aftermath: the cry, the armour left behind, the cloak's origin?", "tag": "O", "open": true, "deserter": null, "tengu": null}
+       "deserter": {"x": -6, "y": 0}, "deserterAlt": {"x": 24, "y": 0}, "tengu": null, "visible": null},
+      {"id": "B14", "act": "III · Escape", "title": "Mercy: grace received → grace given", "tag": "W/O", "open": true, "deserter": null, "tengu": null, "visible": null},
+      {"id": "B15", "act": "III · Escape", "title": "Aftermath: the cry, the armour left behind, the cloak's origin?", "tag": "O", "open": true, "deserter": null, "tengu": null, "visible": null}
     ],
     "rules": [
       "If deserter or tengu is null, the position is OPEN: hold the last known position and show it as undecided (do not invent one).",
