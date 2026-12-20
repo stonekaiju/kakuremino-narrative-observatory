@@ -33,8 +33,8 @@
     aside{border-left:none;border-top:1px solid #333;max-height:35vh}
   }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
 </head>
 <body>
 <header>
@@ -77,7 +77,7 @@
   }
 
   if (typeof THREE === 'undefined') {
-    showErr('Three.js failed to load from CDN. Check network or try a direct open of index3d.html.');
+    showErr('Three.js failed to load. If you are on htmlpreview, try opening the raw file or a local copy; CDN may be blocked.');
     return;
   }
 
