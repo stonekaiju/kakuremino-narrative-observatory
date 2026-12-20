@@ -1,1 +1,210 @@
-PLACEHOLDER_LEDGER_V05
+{
+  "meta": {
+    "project": "Kakuremino",
+    "view": "Narrative Observatory",
+    "ledgerVersion": "0.5",
+    "basedOn": "01 — State Ledger v1 + 02 — The Threshold + Wen's light/storm decisions (2026-12-19)",
+    "beatSet": "Test Beat 1 — The Threshold",
+    "units": "metres, top-down; x runs from the storm path (negative) to the back stair (positive); time in seconds",
+    "rule": "This file holds all story state. The page only renders what is here.",
+    "changesFrom0.2": [
+      "lights: hearth + lightning replaced by lightZones (gate, boundary, deep) with Wen's decisions",
+      "storm: approach schedule per beat; flash-to-thunder delay computed from distance",
+      "thunder: acoustic masking events on the tengu's hearing",
+      "shadow: at the threshold the shadow is cast by lightning flashes only (intermittent)",
+      "openIssues: the shadow-direction question resolved"
+    ],
+    "changesFrom0.3": [
+      "Added wholeFilmRoute with provisional positions B1–B15 from Luma's route document",
+      "Supports trails and movement visualization"
+    ],
+    "changesFrom0.4": [
+      "Added per-beat positions to Threshold T0–T8 so characters move during the detailed sequence",
+      "Deserter settles at the sill; tengu turns toward the pillar from T6 onward"
+    ]
+  },
+  "legend": {
+    "classes": {"C": "computed", "K": "constrained", "I": "interpreted", "K→I": "constrained → interpreted"},
+    "status": {"A": "agreed by Wen", "W": "Wen's leaning", "P": "proposed", "O": "open", "D": "deferred"}
+  },
+  "geometry": {
+    "dripX": -0.65,
+    "zones": [
+      {"id": "storm", "name": "STORM PATH (wet)", "x": -11, "y": -5, "w": 10.35, "h": 10, "wet": true},
+      {"id": "sill", "name": "SILL", "x": -0.4, "y": -2, "w": 0.4, "h": 4, "wet": false},
+      {"id": "hall", "name": "OUTER HALL (dry)", "x": 0, "y": -4, "w": 12, "h": 8, "wet": false},
+      {"id": "sanctum", "name": "INNER SANCTUM", "x": 12, "y": -3, "w": 6, "h": 6, "wet": false},
+      {"id": "passage", "name": "CAVE PASSAGE", "x": 18, "y": -1, "w": 6, "h": 2, "wet": false},
+      {"id": "stair", "name": "BACK STAIR (wet)", "x": 24, "y": -1.5, "w": 4.5, "h": 3, "wet": true}
+    ],
+    "walls": [
+      {"id": "front-north", "x1": 0, "y1": -4, "x2": 0, "y2": -1.2, "opaque": true},
+      {"id": "front-south", "x1": 0, "y1": 1.2, "x2": 0, "y2": 4, "opaque": true},
+      {"id": "hall-north", "x1": 0, "y1": -4, "x2": 12, "y2": -4, "opaque": true},
+      {"id": "hall-south", "x1": 0, "y1": 4, "x2": 12, "y2": 4, "opaque": true}
+    ],
+    "openings": [
+      {"id": "gate", "name": "SHRINE GATE", "x1": 0, "y1": -1.2, "x2": 0, "y2": 1.2}
+    ],
+    "fixtures": [
+      {"id": "hearth", "name": "hearth + lamp", "x": 3, "y": -1.5, "shape": "circle", "fill": "#c08030"},
+      {"id": "pillar", "name": "pillar", "x": 6.5, "y": 2.5, "shape": "square", "fill": "#6a5a4a"},
+      {"id": "altar", "name": "altar", "x": 16, "y": 0, "shape": "square", "fill": "#777777"}
+    ],
+    "beams": {"x1": 2, "y1": 0, "x2": 18, "y2": 0, "label": "ROOF BEAMS (tengu only)"}
+  },
+  "labels": [
+    {"text": "eave drip line", "x": -0.65, "y": -4.8, "size": 0.32, "color": "#6fa8dc"}
+  ],
+  "lights": {
+    "lightning": {"name": "Lightning (outside, through the gate)", "x": -12, "y": -0.6, "kind": "intermittent", "status": "A"},
+    "hearth": {"name": "Hearth fire (deep in the hall)", "x": 3, "y": -1.5, "kind": "flicker", "status": "A", "note": "Not visible from the entrance; can be snuffed (fan wind, D)."}
+  },
+  "lightZones": [
+    {"id": "gate-zone", "name": "GATE: lightning only", "xMin": -11, "xMax": 1.5, "sources": ["lightning"], "status": "A",
+     "note": "Dark between flashes. Shadows thrown into the hall only during a flash."},
+    {"id": "boundary", "name": "BOUNDARY: flashes + flickering hearth", "xMin": 1.5, "xMax": 4.5, "sources": ["lightning", "hearth"], "status": "W",
+     "note": "Both lights reach; unstable, disrupts the deserter's plans."},
+    {"id": "deep", "name": "DEEP: hearth only", "xMin": 4.5, "xMax": 12, "sources": ["hearth"], "status": "A",
+     "note": "If the hearth is snuffed, true darkness."}
+  ],
+  "perceptionOfLight": {
+    "tengu": "none (blind): light never enters the tengu's perception",
+    "deserter": "flashes let him SEE the hall for an instant",
+    "audience": "sees the betraying shadow only in flashes"
+  },
+  "shadow": {"length": 5, "clipTo": "openings", "castBy": "lightning", "onlyDuringFlash": true,
+    "note": "At the threshold the shadow is cast by lightning through the gate, into the hall, in bursts. Opaque walls stop it."},
+  "storm": {
+    "status": "W (Wen's idea: the storm approaching is a clock)",
+    "soundSpeed_m_per_s": 343,
+    "delayRule": "flashToThunder_s = distance_m / 343  (≈ 5 s per mile, ≈ 3 s per km)",
+    "class": "C",
+    "approach": [
+      {"beat": "T0", "distance_m": 3430},
+      {"beat": "T1", "distance_m": 3100},
+      {"beat": "T2", "distance_m": 2750},
+      {"beat": "T3", "distance_m": 2400},
+      {"beat": "T4", "distance_m": 2060},
+      {"beat": "T5", "distance_m": 1720},
+      {"beat": "T6", "distance_m": 1370},
+      {"beat": "T7", "distance_m": 1030},
+      {"beat": "T8", "distance_m": 690}
+    ],
+    "tactic": "flash → look → count → thunder → MOVE (the deserter whispers the count)"
+  },
+  "thunder": {
+    "class": "K",
+    "effect": "Acoustic mask on the TENGU's hearing for maskDuration_s after the thunder arrives. Safe window for the deserter to move.",
+    "maskDuration_s": 3,
+    "rule": "Thunder arrives flashToThunder_s after each flash. As the storm nears, the count shrinks: less time between seeing and moving."
+  },
+  "actors": {
+    "deserter": {"x": -0.2, "y": -0.4, "shoulder": {"dx": -0.45, "dy": -0.05}, "worn": ["sleeves (kote)", "greaves (suneate)"], "wornVisible": true},
+    "tengu": {"x": 10, "y": 0, "blind": true}
+  },
+  "armour": [
+    {"id": "kabuto", "name": "helmet", "x": 15.2, "y": 0.8, "state": "shed"},
+    {"id": "menpo", "name": "mask", "x": 15.2, "y": -0.8, "state": "shed"},
+    {"id": "do", "name": "cuirass", "x": 6.05, "y": 2.15, "state": "shed", "decoy": true},
+    {"id": "sode-l", "name": "shoulder L", "x": 3.8, "y": -0.9, "state": "shed"},
+    {"id": "sode-r", "name": "shoulder R", "x": 3.8, "y": -2.1, "state": "shed"}
+  ],
+  "targets": {
+    "gate": {"x": -0.4, "y": 0},
+    "pillar": {"x": 6.3, "y": 2.3},
+    "deepInside": {"x": 15, "y": 1.6}
+  },
+  "sound": {
+    "modelStatus": "Straight-line paths only. Echoes, occlusion and rain attenuation are NOT modelled yet (P1's echo localization is a ledger claim, not a simulation). Thunder masking is scheduled from the storm data.",
+    "paths": [
+      {"id": "steps", "from": "deserter", "to": "tengu", "fromBeat": "T4", "style": "masked", "label": "steps → masked by the rain roar (below threshold)"},
+      {"id": "clank", "from": "do", "to": "tengu", "fromBeat": "T5", "style": "detected",
+       "stagesByBeat": {
+         "T5": {"detected": true, "direction": true, "distance": true, "identified": null, "located": null},
+         "T6": {"detected": true, "direction": true, "distance": true, "identified": null, "located": null},
+         "T7": {"detected": true, "direction": true, "distance": true, "identified": false, "located": false},
+         "T8": {"detected": true, "direction": true, "distance": true, "identified": false, "located": false}
+       }}
+    ]
+  },
+  "beliefs": [
+    {"observer": "deserter", "fromBeat": "T0", "type": "marker", "at": "deepInside", "r": 0.45, "text": "deserter thinks the tengu is here"},
+    {"observer": "deserter", "fromBeat": "T0", "type": "note", "x": -3.4, "y": -2.0, "text": "deserter thinks: invisible ✗  silent ✓"},
+    {"observer": "tengu", "fromBeat": "T0", "toBeat": "T6", "type": "note", "x": 10, "y": -1.0, "text": "tengu: intruder location unknown"},
+    {"observer": "tengu", "fromBeat": "T7", "type": "marker", "at": "pillar", "r": 0.6, "text": "tengu thinks the man is HERE (empty armour)"},
+    {"observer": "audience", "fromBeat": "T0", "toBeat": "T1", "type": "note", "x": -2.8, "y": 1.3, "text": "audience sees: where everyone truly is"},
+    {"observer": "audience", "fromBeat": "T2", "type": "note", "x": -2.8, "y": 1.3, "text": "audience sees (in flashes): the patch, the shadow, the decoy"}
+  ],
+  "observerColors": {"deserter": "#7fbf7f", "tengu": "#d07070", "audience": "#80b0ff"},
+  "claims": [
+    {"id": "S2", "cls": "K", "status": "P", "text": "Tengu position: roof beam, inner end of the hall"},
+    {"id": "S5", "cls": "K", "status": "A/P", "text": "Ash coverage map: erodes only on wet contact"},
+    {"id": "S6.x", "cls": "C", "status": "P", "text": "Armour per piece: each keeps its own position"},
+    {"id": "S7a", "cls": "K", "status": "P", "text": "Concealment map (what is hidden)"},
+    {"id": "S7b", "cls": "K", "status": "P", "text": "Visibility per observer (derived; flashes only at the gate)"},
+    {"id": "S8", "cls": "K", "status": "P", "text": "Deserter's acoustic emission"},
+    {"id": "S9b", "cls": "K", "status": "A", "text": "Light field: three zones (gate lightning / boundary / deep hearth)"},
+    {"id": "S10", "cls": "C", "status": "A", "text": "Rain zones: outside wet, inside dry"},
+    {"id": "S11a", "cls": "K", "status": "A", "text": "Natural wind gust through the gate (chance or providence)"},
+    {"id": "S12", "cls": "I", "status": "P", "text": "Tengu's belief about the intruder"},
+    {"id": "S15", "cls": "C", "status": "W", "text": "Storm distance → flash-to-thunder delay (≈ 5 s per mile)"},
+    {"id": "S16", "cls": "K", "status": "W", "text": "Thunder masks the tengu's hearing: the deserter's safe window"},
+    {"id": "P1", "cls": "K→I", "status": "P", "text": "Tengu hears: detected / direction / distance / identified / located"}
+  ],
+  "beats": [
+    {"id": "T0", "title": "Initial state", "ash": 0, "drips": false, "faces": "gate", "flash": true, "thunderMask": false, "flameLean": false, "audience": false,
+     "render": "Positions, armour pieces in place, ash on skin. A flash shows the hall; his shadow thrown inward.", "understand": "Where everyone is (from earlier setups).", "touch": ["S2", "S6.x", "S10", "S9b"],
+     "deserter": {"x": -0.35, "y": -0.3}, "tengu": {"x": 10.2, "y": 0.1}},
+    {"id": "T1", "title": "Drips strike the left shoulder", "ash": 0, "drips": true, "faces": "gate", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
+     "render": "Darkness at the gate; drips landing on the shoulder across the drip line.", "understand": "—", "touch": ["S5", "S10"],
+     "deserter": {"x": -0.25, "y": -0.35}, "tengu": {"x": 10.1, "y": 0.05}},
+    {"id": "T2", "title": "Ash washes; skin appears", "ash": 0.12, "drips": true, "faces": "gate", "flash": true, "thunderMask": false, "flameLean": false, "audience": false,
+     "render": "A flash reveals a small patch opening at the contact point.", "understand": "He is becoming visible (needs Setup B).", "touch": ["S5", "S7a"],
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10.0, "y": 0.0}},
+    {"id": "T3", "title": "Concealment and visibility change", "ash": 0.18, "drips": true, "faces": "gate", "flash": false, "thunderMask": true, "flameLean": false, "audience": false,
+     "render": "Thunder rolls; the patch grows unseen in the dark.", "understand": "The tengu can't see it (blind); the deserter hasn't noticed.", "touch": ["S7a", "S7b", "S16"],
+     "deserter": {"x": -0.18, "y": -0.42}, "tengu": {"x": 10.0, "y": 0.0}},
+    {"id": "T4", "title": "Rain masks his steps", "ash": 0.22, "drips": true, "faces": "gate", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
+     "render": "He shifts on the wet sill, whispering the count; the rain roar louder than his steps.", "understand": "The rain covers him; he is timing the storm.", "touch": ["S8", "S10", "S15"],
+     "deserter": {"x": -0.15, "y": -0.38}, "tengu": {"x": 9.9, "y": 0.05}},
+    {"id": "T5", "title": "A gust rocks the cuirass: CLANK", "ash": 0.25, "drips": true, "faces": "gate", "flash": true, "thunderMask": false, "flameLean": true, "audience": false,
+     "render": "A flash; the gust leans the deep hearth flame; the cuirass rocks against the pillar; the clank.", "understand": "The armour he left made the noise. (Gust = chance or providence, agreed.)", "touch": ["S6.x", "S11a", "S9b"],
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 9.8, "y": 0.1}},
+    {"id": "T6", "title": "The tengu turns toward the pillar", "ash": 0.27, "drips": true, "faces": "pillar", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
+     "render": "His head snaps round; wings shift on the beam.", "understand": "He heard it, between thunders.", "touch": ["S2", "P1"],
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 9.5, "y": 0.4}},
+    {"id": "T7", "title": "The tengu infers: he's at the pillar", "ash": 0.29, "drips": true, "faces": "pillar", "flash": false, "thunderMask": false, "flameLean": false, "audience": false,
+     "render": "A confident, predatory settle toward the pillar.", "understand": "The tengu is wrong, and why: all night, clank = the man.", "touch": ["P1", "S12"],
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 8.8, "y": 0.8}},
+    {"id": "T8", "title": "Audience understanding", "ash": 0.3, "drips": true, "faces": "pillar", "flash": true, "thunderMask": true, "flameLean": false, "audience": true,
+     "render": "A flash holds the patch, the shadow and the wrongly-turned tengu; thunder follows sooner than before.", "understand": "All three mistakes at once, and the storm is closing. ENSURES: deserter at the sill, patch exposed; tengu facing the pillar; cuirass at the pillar.", "touch": ["S7b", "S12", "P1", "S15"],
+     "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 8.2, "y": 1.1}}
+  ],
+  "wholeFilmRoute": {
+    "note": "Provisional positions from KAKUREMINO Whole-Film Route v0. Nothing is canon until Wen approves.",
+    "beats": [
+      {"id": "B1", "title": "Flees battle, counts flash-to-thunder", "deserter": {"x": -8, "y": 0}, "tengu": {"x": 10, "y": 0}, "act": "I"},
+      {"id": "B2", "title": "Steps in; flash shows empty hall; clanks", "deserter": {"x": -0.2, "y": 0}, "tengu": {"x": 10, "y": 0}, "act": "I"},
+      {"id": "B3", "title": "Sets shoulder guards by hearth", "deserter": {"x": 3.6, "y": -1.0}, "tengu": {"x": 8, "y": 0}, "act": "I"},
+      {"id": "B4", "title": "Helmet/mask off, straw cloak on; shadow remains", "deserter": {"x": 15.5, "y": 0.3}, "tengu": {"x": 13, "y": 0}, "act": "I"},
+      {"id": "B5", "title": "Riddles begin from the dark", "deserter": {"x": 15, "y": 1}, "tengu": {"x": 14, "y": 0}, "act": "I"},
+      {"id": "B6", "title": "Riddles; tengu circles beams", "deserter": {"x": 13, "y": 1.5}, "tengu": {"x": 14, "y": 0}, "act": "II"},
+      {"id": "B7", "title": "Riddle exposes him as deserter", "deserter": {"x": 9, "y": 1}, "tengu": {"x": 10, "y": 0}, "act": "II"},
+      {"id": "B8", "title": "Sheds cuirass against pillar", "deserter": {"x": 6.3, "y": 1.8}, "tengu": {"x": 6, "y": 0}, "act": "II"},
+      {"id": "B9", "title": "Cloak burns; ash on skin", "deserter": {"x": 5, "y": 0.5}, "tengu": {"x": 7, "y": 0}, "act": "II"},
+      {"id": "B10", "title": "Hearth snuffed; backs toward gate", "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}, "act": "II"},
+      {"id": "B11", "title": "THE THRESHOLD (T0–T8)", "deserter": {"x": -0.2, "y": -0.4}, "tengu": {"x": 10, "y": 0}, "act": "III"},
+      {"id": "B12", "title": "Moves under thunder; tengu hunts pillar", "deserter": {"x": 2, "y": 0}, "tengu": {"x": 8, "y": 1}, "act": "III"},
+      {"id": "B13", "title": "Route choice (open)", "deserter": {"x": -6, "y": 0}, "tengu": {"x": 10, "y": 0}, "act": "III"},
+      {"id": "B14", "title": "Grace received → grace given", "deserter": {"x": 0, "y": 0}, "tengu": {"x": 0, "y": 0}, "act": "III", "open": true},
+      {"id": "B15", "title": "Aftermath", "deserter": {"x": 0, "y": 0}, "tengu": {"x": 0, "y": 0}, "act": "III", "open": true}
+    ]
+  },
+  "openIssues": [
+    "RESOLVED (Wen): the threshold shadow is cast by lightning flashes through the gate, intermittently.",
+    "Boundary zone width (1.5–4.5 m) is a placeholder (W).",
+    "Storm distances per beat are illustrative; set them once the beat timing is known.",
+    "Sound: echo localization (P1) is not simulated yet."
+  ]
+}
