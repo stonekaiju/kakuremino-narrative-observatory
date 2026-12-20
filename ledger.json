@@ -7,7 +7,7 @@
     "beatSet": "Test Beat 1 — The Threshold",
     "units": "metres, top-down; x runs from the storm path (negative) to the back stair (positive); time in seconds",
     "rule": "This file holds all story state. The page only renders what is here.",
-    "notes": " Merged Luma wholeFilmRoute v0.4 block (detailed tags, paths, open beats as null)."
+    "notes": " Merged Luma wholeFilmRoute v0.4 block (detailed tags, paths, open beats as null). Added geometry.beams.height_m 3.2 and geometry.wallHeight_m 2.4 (Luma, 2026-12-20); version stays 0.7 (additive fields)."
   },
   "legend": {
     "classes": {"C": "computed", "K": "constrained", "I": "interpreted", "K→I": "constrained → interpreted"},
@@ -15,6 +15,7 @@
   },
   "geometry": {
     "dripX": -0.65,
+    "wallHeight_m": 2.4,
     "zones": [
       {"id": "storm", "name": "STORM PATH (wet)", "x": -11, "y": -5, "w": 10.35, "h": 10, "wet": true},
       {"id": "sill", "name": "SILL", "x": -0.4, "y": -2, "w": 0.4, "h": 4, "wet": false},
@@ -37,7 +38,7 @@
       {"id": "pillar", "name": "pillar", "x": 6.5, "y": 2.5, "shape": "square", "fill": "#6a5a4a"},
       {"id": "altar", "name": "altar", "x": 16, "y": 0, "shape": "square", "fill": "#777777"}
     ],
-    "beams": {"x1": 2, "y1": 0, "x2": 18, "y2": 0, "label": "ROOF BEAMS (tengu only)"}
+    "beams": {"x1": 2, "y1": 0, "x2": 18, "y2": 0, "label": "ROOF BEAMS (tengu only)", "height_m": 3.2}
   },
   "labels": [
     {"text": "eave drip line", "x": -0.65, "y": -4.8, "size": 0.32, "color": "#6fa8dc"}
