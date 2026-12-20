@@ -1,1 +1,298 @@
-PLACEHOLDER_HTML
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kakuremino — Narrative Observatory</title>
+<style>
+  :root { --bg:#111; --fg:#ddd; --muted:#999; --warn:#f0b040; --accent:#6fa8dc; }
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:Georgia,serif;display:flex;flex-direction:column;height:100vh}
+  header{padding:8px 14px;border-bottom:1px solid #333;display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0;letter-spacing:1px}
+  header small{color:var(--muted)}
+  #version{font-family:monospace;font-size:11px;color:var(--accent)}
+  main{flex:1;display:flex;min-height:0}
+  #mapwrap{flex:3;min-width:0}
+  svg{width:100%;height:100%;background:#1a1a1a;display:block}
+  aside{flex:1.4;overflow:auto;border-left:1px solid #333;padding:10px 12px;font-size:13px;line-height:1.45}
+  #controls{padding:8px 14px;border-top:1px solid #333;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+  button,select{background:#2a2a2a;color:var(--fg);border:1px solid #555;padding:4px 9px;cursor:pointer;font-family:Georgia,serif;border-radius:2px}
+  button:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+  button.on{background:#ddd;color:#111}
+  input[type=range]{width:160px}
+  table{border-collapse:collapse;width:100%;font-size:12px}
+  td,th{border-bottom:1px solid #333;padding:3px 4px;text-align:left;vertical-align:top}
+  tr.hot{background:#3a3320}
+  .tag{font-family:monospace;font-size:11px;padding:0 4px;border:1px solid #666;border-radius:2px}
+  h3{margin:12px 0 4px;font-size:14px;color:#fff}
+  .warn{color:var(--warn)}
+  .muted{color:var(--muted)}
+  #countdown{font-family:monospace;font-size:13px;color:var(--accent);margin-left:8px}
+  @media (max-width:700px){
+    main{flex-direction:column}
+    aside{border-left:none;border-top:1px solid #333;max-height:40vh}
+    #controls{font-size:12px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>KAKUREMINO — Narrative Observatory</h1>
+    <small id="subtitle">Test Beat 1: "The Threshold" · a VIEW of the state ledger</small>
+  </div>
+  <div id="version">loading…</div>
+</header>
+<main>
+  <div id="mapwrap"><svg id="map" viewBox="-11 -6 40 12"></svg></div>
+  <aside id="panel"></aside>
+</main>
+<div id="controls">
+  <button id="prev">◀</button>
+  <input id="beat" type="range" min="0" max="8" value="0" step="1">
+  <button id="next">▶</button>
+  <strong id="beatlabel"></strong>
+  <span class="muted">Layers:</span>
+  <button data-layer="sound" class="on">Sound</button>
+  <button data-layer="light" class="on">Light & shadow</button>
+  <button data-layer="belief-deserter">Deserter's belief</button>
+  <button data-layer="belief-tengu">Tengu's belief</button>
+  <button data-layer="belief-audience">Audience</button>
+  <label class="muted"><input type="checkbox" id="flashToggle" checked> Flash (shadow)</label>
+  <span id="countdown"></span>
+</div>
+
+<script type="application/json" id="ledger-fallback">
+{"meta":{"ledgerVersion":"embedded-fallback"},"geometry":{"dripX":-0.65,"zones":[],"walls":[],"openings":[],"fixtures":[]},"beats":[{"id":"T0","title":"Fallback","ash":0,"drips":false,"faces":"gate","flash":false,"thunderMask":false,"flameLean":false,"audience":false,"render":"No ledger loaded","understand":"—","touch":[]}],"claims":[],"beliefs":[],"actors":{"deserter":{"x":0,"y":0},"tengu":{"x":10,"y":0}},"armour":[],"sound":{"paths":[]},"lightZones":[],"storm":{"approach":[],"soundSpeed_m_per_s":343},"thunder":{"maskDuration_s":3},"shadow":{"length":5}}
+</script>
+
+<script>
+(async function () {
+  let L;
+  try {
+    const res = await fetch('ledger.json');
+    if (!res.ok) throw new Error('fetch failed');
+    L = await res.json();
+  } catch (e) {
+    console.warn('ledger.json unavailable, using embedded fallback', e);
+    L = JSON.parse(document.getElementById('ledger-fallback').textContent);
+  }
+
+  const svg = document.getElementById('map');
+  const NS = 'http://www.w3.org/2000/svg';
+  const layers = { sound: true, light: true, 'belief-deserter': false, 'belief-tengu': false, 'belief-audience': false };
+  let beat = 0;
+  const flashToggle = document.getElementById('flashToggle');
+
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    (parent || svg).appendChild(e);
+    return e;
+  }
+  function label(x, y, s, size, fill, parent, anchor) {
+    const t = el('text', { x, y, 'font-size': size || 0.35, fill: fill || '#bbb',
+      'text-anchor': anchor || 'middle', 'font-family': 'Georgia, serif' }, parent);
+    t.textContent = s;
+    return t;
+  }
+  function arrowLine(a, b, color, dash, parent, width) {
+    el('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: color,
+      'stroke-width': width || 0.07, 'stroke-dasharray': dash || 'none', opacity: 0.9 }, parent);
+    el('circle', { cx: b.x, cy: b.y, r: 0.12, fill: color }, parent);
+  }
+
+  // Static map
+  const defs = el('defs', {});
+  const pat = el('pattern', { id: 'rain', width: 0.6, height: 0.6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(15)' }, defs);
+  el('rect', { x: 0, y: 0, width: 0.6, height: 0.6, fill: '#1c2530' }, pat);
+  el('line', { x1: 0.1, y1: 0, x2: 0.1, y2: 0.35, stroke: '#4a6a8a', 'stroke-width': 0.04 }, pat);
+
+  (L.geometry?.zones || []).forEach(z => {
+    el('rect', { x: z.x, y: z.y, width: z.w, height: z.h, fill: z.wet ? 'url(#rain)' : '#262422', stroke: '#555', 'stroke-width': 0.05 });
+    if (z.name !== 'SILL') label(z.x + z.w / 2, z.y + 0.6, z.name, 0.38, '#999');
+  });
+  label(-0.2, -2.3, 'SILL', 0.3, '#999');
+  if (L.geometry?.dripX != null) {
+    el('line', { x1: L.geometry.dripX, y1: -4.5, x2: L.geometry.dripX, y2: 4.5, stroke: '#6fa8dc', 'stroke-width': 0.06, 'stroke-dasharray': '0.2 0.15' });
+    label(L.geometry.dripX, -4.8, 'eave drip line', 0.3, '#6fa8dc');
+  }
+  if (L.geometry?.beams) {
+    const b = L.geometry.beams;
+    el('line', { x1: b.x1, y1: b.y1, x2: b.x2, y2: b.y2, stroke: '#5a4a3a', 'stroke-width': 0.25, opacity: 0.55 });
+    label((b.x1 + b.x2) / 2, b.y1 - 0.4, b.label || 'ROOF BEAMS', 0.28, '#8a7a6a');
+  }
+  (L.geometry?.fixtures || []).forEach(f => {
+    if (f.shape === 'circle') el('circle', { cx: f.x, cy: f.y, r: 0.4, fill: f.fill, stroke: '#000', 'stroke-width': 0.04 });
+    else el('rect', { x: f.x - 0.3, y: f.y - 0.3, width: 0.6, height: 0.6, fill: f.fill });
+    label(f.x, f.y + 0.95, f.name, 0.28, '#aaa');
+  });
+  (L.geometry?.walls || []).forEach(w => {
+    el('line', { x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, stroke: '#444', 'stroke-width': 0.12, opacity: 0.8 });
+  });
+  (L.geometry?.openings || []).forEach(o => {
+    el('line', { x1: o.x1, y1: o.y1, x2: o.x2, y2: o.y2, stroke: '#6fa8dc', 'stroke-width': 0.08, 'stroke-dasharray': '0.15 0.1' });
+    label((o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2 - 0.3, o.name || 'opening', 0.26, '#6fa8dc');
+  });
+
+  const dyn = el('g', {});
+
+  function currentBeat() { return L.beats[beat] || L.beats[0]; }
+
+  function updateCountdown() {
+    const b = currentBeat();
+    const approach = (L.storm?.approach || []).find(a => a.beat === b.id);
+    const elCount = document.getElementById('countdown');
+    if (!approach || !L.storm?.soundSpeed_m_per_s) {
+      elCount.textContent = '';
+      return;
+    }
+    const delay = approach.distance_m / L.storm.soundSpeed_m_per_s;
+    const mask = L.thunder?.maskDuration_s || 0;
+    elCount.textContent = `flash→thunder ≈ ${delay.toFixed(1)}s  |  mask ${mask}s`;
+  }
+
+  function render() {
+    while (dyn.firstChild) dyn.removeChild(dyn.firstChild);
+    const b = currentBeat();
+    const D = L.actors?.deserter || { x: 0, y: 0 };
+    const T = L.actors?.tengu || { x: 10, y: 0 };
+    const notes = [];
+    const showFlash = flashToggle.checked && b.flash;
+
+    // Light zones as tinted bands
+    if (layers.light && L.lightZones) {
+      L.lightZones.forEach(z => {
+        const color = z.sources.includes('lightning') ? (z.sources.includes('hearth') ? '#3a2a1a' : '#1a2535') : '#2a2218';
+        el('rect', { x: z.xMin, y: -5, width: z.xMax - z.xMin, height: 10, fill: color, opacity: 0.35 }, dyn);
+        label((z.xMin + z.xMax) / 2, -5.3, z.name, 0.26, '#aaa', dyn);
+      });
+    }
+
+    // Shadow — only during flash, clipped conceptually to openings
+    if (layers.light && showFlash && L.lights?.lightning && L.shadow) {
+      const src = L.lights.lightning;
+      const dx = D.x - src.x, dy = D.y - src.y, n = Math.hypot(dx, dy) || 1;
+      const ux = dx / n, uy = dy / n, len = L.shadow.length || 5;
+      const px = -uy * 0.3, py = ux * 0.3;
+      const pts = [[D.x + px, D.y + py], [D.x - px, D.y - py],
+                   [D.x + ux * len - px * 1.8, D.y + uy * len - py * 1.8],
+                   [D.x + ux * len + px * 1.8, D.y + uy * len + py * 1.8]];
+      el('polygon', { points: pts.map(p => p.join(',')).join(' '), fill: '#000', opacity: 0.55 }, dyn);
+      el('line', { x1: src.x, y1: src.y, x2: D.x, y2: D.y, stroke: '#e8d080', 'stroke-width': 0.04, opacity: 0.5 }, dyn);
+      label(D.x + ux * len * 0.55, D.y + uy * len * 0.55 + 0.8, 'shadow (flash only)', 0.28, '#e8d080', dyn);
+    } else if (layers.light && b.flash && !flashToggle.checked) {
+      notes.push('<span class="warn">Flash available</span> — toggle on to see shadow cast through the gate.');
+    }
+
+    if (b.flameLean && L.lights?.hearth) {
+      label(L.lights.hearth.x, L.lights.hearth.y - 1.2, 'flame leans', 0.26, '#c08030', dyn);
+    }
+    if (b.thunderMask) {
+      label(T.x, T.y - 1.4, 'thunder mask', 0.26, '#6fa8dc', dyn);
+    }
+
+    // Armour
+    (L.armour || []).forEach(a => {
+      const rock = a.decoy && b.flameLean;
+      el('rect', { x: a.x - 0.22, y: a.y - 0.22, width: 0.44, height: 0.44,
+        fill: rock ? '#f0b040' : '#8a8a8a', transform: rock ? `rotate(18 ${a.x} ${a.y})` : '' }, dyn);
+      label(a.x, a.y - 0.35, a.name + (rock ? ' — CLANK' : ''), 0.24, rock ? '#f0b040' : '#aaa', dyn);
+    });
+
+    // Deserter
+    const S = { x: D.x + (D.shoulder?.dx || -0.45), y: D.y + (D.shoulder?.dy || -0.05) };
+    el('circle', { cx: D.x, cy: D.y, r: 0.35, fill: '#bbbbbb', opacity: 0.35, stroke: '#ddd', 'stroke-width': 0.03, 'stroke-dasharray': '0.08 0.06' }, dyn);
+    el('line', { x1: D.x, y1: D.y, x2: S.x, y2: S.y, stroke: '#bbb', 'stroke-width': 0.12, opacity: 0.5 }, dyn);
+    if (b.drips) {
+      for (let i = 0; i < 3; i++) el('circle', { cx: S.x + (i - 1) * 0.07, cy: S.y - 0.35 - i * 0.18, r: 0.04, fill: '#6fa8dc' }, dyn);
+    }
+    if (b.ash > 0) el('circle', { cx: S.x, cy: S.y, r: b.ash, fill: '#e8c8a8' }, dyn);
+    label(D.x + 0.1, D.y + 0.85, 'deserter', 0.26, '#ccc', dyn);
+
+    // Tengu
+    const tgt = (L.targets || {})[b.faces] || L.targets?.gate || { x: -0.4, y: 0 };
+    const ang = Math.atan2(tgt.y - T.y, tgt.x - T.x);
+    const tip = { x: T.x + Math.cos(ang) * 0.7, y: T.y + Math.sin(ang) * 0.7 };
+    const l = { x: T.x + Math.cos(ang + 2.5) * 0.45, y: T.y + Math.sin(ang + 2.5) * 0.45 };
+    const r = { x: T.x + Math.cos(ang - 2.5) * 0.45, y: T.y + Math.sin(ang - 2.5) * 0.45 };
+    el('polygon', { points: [tip, l, r].map(p => p.x + ',' + p.y).join(' '), fill: '#222', stroke: '#ddd', 'stroke-width': 0.05 }, dyn);
+    label(T.x, T.y + 0.95, 'TENGU faces ' + b.faces, 0.26, '#ddd', dyn);
+
+    // Sound paths from ledger
+    if (layers.sound && L.sound?.paths) {
+      L.sound.paths.forEach(p => {
+        const fromBeatIdx = L.beats.findIndex(bb => bb.id === p.fromBeat);
+        if (beat < fromBeatIdx) return;
+        let fromPos = D, toPos = T;
+        if (p.from === 'do') fromPos = (L.armour || []).find(a => a.id === 'do') || fromPos;
+        const style = p.style === 'detected' ? '#f0b040' : '#777';
+        const dash = p.style === 'masked' ? '0.15 0.15' : 'none';
+        arrowLine(fromPos, toPos, style, dash, dyn, p.style === 'detected' ? 0.08 : 0.05);
+        if (p.label) label((fromPos.x + toPos.x) / 2, (fromPos.y + toPos.y) / 2 - 0.4, p.label, 0.24, style, dyn);
+      });
+    }
+
+    // Beliefs from ledger
+    (L.beliefs || []).forEach(bel => {
+      const layerKey = 'belief-' + bel.observer;
+      if (!layers[layerKey] && !(bel.observer === 'audience' && b.audience)) return;
+      const fromIdx = L.beats.findIndex(bb => bb.id === bel.fromBeat);
+      const toIdx = bel.toBeat ? L.beats.findIndex(bb => bb.id === bel.toBeat) : Infinity;
+      if (beat < fromIdx || beat > toIdx) return;
+      const color = (L.observerColors || {})[bel.observer] || '#aaa';
+      if (bel.type === 'marker') {
+        const at = (L.targets || {})[bel.at] || { x: bel.x || 0, y: bel.y || 0 };
+        el('circle', { cx: at.x, cy: at.y, r: bel.r || 0.5, fill: 'none', stroke: color, 'stroke-width': 0.06, 'stroke-dasharray': '0.15 0.1' }, dyn);
+        label(at.x, at.y + (bel.r || 0.5) + 0.4, bel.text, 0.24, color, dyn);
+      } else if (bel.type === 'note') {
+        label(bel.x, bel.y, bel.text, 0.26, color, dyn);
+      }
+    });
+
+    // Panel
+    const rows = (L.claims || []).map(c => {
+      const hot = (b.touch || []).indexOf(c.id) >= 0;
+      return `<tr class="${hot ? 'hot' : ''}"><td><b>${c.id}</b></td><td><span class="tag">${c.cls}</span></td><td><span class="tag">${c.status}</span></td><td>${c.text}</td></tr>`;
+    }).join('');
+    document.getElementById('panel').innerHTML =
+      `<h3>${b.id} · ${b.title}</h3>` +
+      `<p><b>Model must render:</b> ${b.render}</p>` +
+      `<p><b>Audience must understand:</b> ${b.understand}</p>` +
+      (notes.length ? `<p>${notes.join('<br>')}</p>` : '') +
+      `<h3>State claims (highlighted = changing)</h3>` +
+      `<table><tr><th>ID</th><th>Class</th><th>Status</th><th>Claim</th></tr>${rows}</table>` +
+      `<p class="muted">Classes: C computed · K constrained · I interpreted. This page is a view; master ledger in Drive.</p>`;
+    document.getElementById('beatlabel').textContent = b.id + ' — ' + b.title;
+    document.getElementById('beat').value = beat;
+    updateCountdown();
+  }
+
+  // Controls
+  document.getElementById('beat').addEventListener('input', e => { beat = parseInt(e.target.value, 10); render(); });
+  document.getElementById('prev').addEventListener('click', () => { beat = Math.max(0, beat - 1); render(); });
+  document.getElementById('next').addEventListener('click', () => { beat = Math.min(L.beats.length - 1, beat + 1); render(); });
+  flashToggle.addEventListener('change', render);
+  document.querySelectorAll('button[data-layer]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.getAttribute('data-layer');
+      layers[k] = !layers[k];
+      btn.classList.toggle('on', layers[k]);
+      render();
+    });
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { beat = Math.min(L.beats.length - 1, beat + 1); render(); }
+    if (e.key === 'ArrowLeft') { beat = Math.max(0, beat - 1); render(); }
+  });
+
+  // Version
+  const ver = L.meta?.ledgerVersion || 'unknown';
+  document.getElementById('version').textContent = `ledger ${ver}`;
+  if (L.meta?.beatSet) document.getElementById('subtitle').textContent = L.meta.beatSet + ' · view of the state ledger';
+
+  render();
+})();
+</script>
+</body>
+</html>
